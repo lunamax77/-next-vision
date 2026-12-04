@@ -233,7 +233,7 @@ cols = [("STEP1", "基本パッケージ", "basic.jpg", ["1ケース・2名・15
         ("STEP2", "＋コンテンツ型パッケージ", "squeeze.jpg", ["型ごとに企画・制作物・展開を統一", "ワークショップ型／抽選会型", "遊具型／ゲーム型",
                                                   "追加の設営は10分程度"]),
         ("STEP3", "＋大型セット A／B／C", "large.jpg", ["大型会場だけ追加", "A 大型バックパネル", "B 入口アーチ",
-                                                 "C 導線・装飾セット"])]
+                                                 "C 導線・装飾（足あと誘導）"])]
 for i, (st, t, img, items) in enumerate(cols):
     x = 1.0 + i * 11.0
     box(s, x, 3.2, 10.0, 1.2, fill=RED if i == 0 else DARKRED, body=f"{st}　{t}", size=15,
@@ -609,7 +609,7 @@ s = new_slide("大型会場では、基本パッケージに「A・B・C」を�
 picture(s, "large.jpg", 1.0, 3.1, w=16.0)
 adds = [("A", "大型バックパネル", "W6000×H2400程度の布張りフレーム\nステージ・WSエリアの背景に", "2名・20分"),
         ("B", "入口アーチ", "W3000×H2500程度のエアアーチ\n入口を示し、出口と分ける（事前承認制）", "2名・10分"),
-        ("C", "導線・装飾セット", "パーテーション・ポール・床の誘導サイン\nバルーン装飾で待機列と通路を区切る", "2名・15分")]
+        ("C", "足あと誘導・装飾セット", "足あとマーク・矢印で通路から入口へ誘導\nポール・バルーンで待機列と通路を区切る", "2名・15分")]
 for i, (k, t, d, tm) in enumerate(adds):
     y = 3.1 + i * 3.45
     box(s, 18.6, y, 2.4, 3.1, fill=RED, body=k, size=30, color=WHITE, bold=True,
@@ -618,7 +618,7 @@ for i, (k, t, d, tm) in enumerate(adds):
         head_size=13, head_color=RED, anchor=MSO_ANCHOR.MIDDLE)
 # 構成の足し算
 parts = [("基本パッケージ", "ケース1", RED), ("型パッケージ", "例：WS型", DARKRED), ("A", "バックパネル", GRAY),
-         ("B", "入口アーチ", GRAY), ("C", "導線・装飾", GRAY)]
+         ("B", "入口アーチ", GRAY), ("C", "足あと誘導・装飾", GRAY)]
 for i, (t, d, c) in enumerate(parts):
     x = 1.0 + i * 6.45
     box(s, x, 14.1, 5.4, 1.9, fill=c, head=t, body=d, size=10, color=WHITE, head_size=13,
@@ -628,6 +628,43 @@ for i, (t, d, c) in enumerate(parts):
 box(s, 1.0, 16.3, 31.8, 1.3, fill=PINK,
     body="設営の目標：3〜4名で45〜60分（基本15分と並行してA・B・Cを組む）／入口アーチは施設の高さ制限・掲出ルールを事前に確認",
     size=11, bold=True, color=RED, align=PP_ALIGN.CENTER, anchor=MSO_ANCHOR.MIDDLE)
+
+# ================================================================ 12b 足あと誘導
+s = new_slide("1Fの広い会場には「足あとマーク」で導線をつくる（大型セットC）",
+              "広い広場では会場が人の流れから離れがち。床の足あとで、通路の人を入口まで自然に連れてきます",
+              "LARGE VENUE｜FLOOR GUIDE")
+picture(s, "footprints.jpg", 1.0, 3.1, w=15.0)
+rows = [["床誘導ツール", "仕様の目安", "数量"],
+        ["足あとマーク", "片足 約W120×H280mm／再剥離・防滑ラミネート", "40枚（20歩分）"],
+        ["矢印マーク", "φ300mm 丸型／曲がり角・分岐に", "6枚"],
+        ["案内サイン（床）", "φ450mm「この先 体験受付」等", "2枚"],
+        ["入口・出口マーク", "W600×H300mm／入口と出口を分ける", "各1枚"],
+        ["貼付キット", "メジャー・貼付位置シート・剥がしヘラ", "1式"]]
+table(s, rows, 17.6, 3.1, [4.4, 7.6, 3.2], row_h=1.0, size=10,
+      aligns=[PP_ALIGN.LEFT, PP_ALIGN.LEFT, PP_ALIGN.CENTER])
+# 導線図
+box(s, 17.6, 9.4, 15.2, 0.9, fill=RED, body="足あとの導線（一例）", size=11, color=WHITE, bold=True,
+    align=PP_ALIGN.CENTER, anchor=MSO_ANCHOR.MIDDLE)
+steps = [("メイン通路", LIGHT, DARK), ("足あと\n約10m", PINK, RED), ("入口アーチ", RED, WHITE),
+         ("体験", LIGHT, DARK), ("出口→\n相談席", DARK, WHITE)]
+for i, (t, f, c) in enumerate(steps):
+    x = 17.6 + i * 3.1
+    box(s, x, 10.5, 2.6, 1.9, fill=f, body=t.split("\n"), size=9, color=c, bold=True,
+        align=PP_ALIGN.CENTER, anchor=MSO_ANCHOR.MIDDLE)
+    if i < 4:
+        arrow(s, x + 2.62, 11.15, 0.45, 0.55)
+text(s, 17.6, 12.6, 15.2, 1.6,
+     ["・入口までは足あと、体験後は出口マークで相談席へ（一方通行）",
+      "・50cm間隔の貼付位置シートで、誰が貼っても同じ間隔に"], size=10, spacing=2)
+kp = [("2名・10分", "貼り付け（目標）"), ("5分", "剥がし（目標）"), ("約1kg", "重さ（Cに同梱）"), ("事前承認", "施設の床貼り許可")]
+for i, (v, l) in enumerate(kp):
+    x = 1.0 + i * 8.0
+    box(s, x, 14.4, 7.6, 3.2, fill=RED if i == 3 else LIGHT)
+    text(s, x, 14.6, 7.6, 1.6, v, size=22, bold=True, color=WHITE if i == 3 else RED, align=PP_ALIGN.CENTER)
+    text(s, x, 16.3, 7.6, 0.9, l, size=11, bold=True, color=WHITE if i == 3 else DARK, align=PP_ALIGN.CENTER)
+text(s, 1.0, 13.25, 16.0, 1.0,
+     "※区画（リースライン）の外の床に貼る場合は、施設の許可が必要です。許可が出ない会場では区画内だけで使います。",
+     size=9, color=GRAY)
 
 # ================================================================ 13 規模別比較
 s = new_slide("会場規模別の構成・人数・時間の比較", "どの規模でも基本パッケージが土台。差は「足すもの」だけです",
