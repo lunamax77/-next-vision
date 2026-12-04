@@ -56,6 +56,7 @@ def style_run(r, size, color=DARK, bold=False):
 def fill_tf(tf, lines, size, color=DARK, bold=False, align=PP_ALIGN.LEFT,
             first_bold=None, first_size=None, first_color=None, spacing=None):
     lines = lines if isinstance(lines, list) else [lines]
+    lines = [x for l in lines for x in l.split("\n")]
     for i, line in enumerate(lines):
         p = tf.paragraphs[0] if i == 0 else tf.add_paragraph()
         p.alignment = align
@@ -226,28 +227,34 @@ text(s, 2.2, 16.5, 14, 0.8, "株式会社DreamCreation｜2026年12月", size=12,
 box(s, 29.9, 17.9, 3.6, 0.7, fill=WHITE, body="イメージ（AI生成）", size=8, color=GRAY,
     align=PP_ALIGN.CENTER, anchor=MSO_ANCHOR.MIDDLE)
 
-# ================================================================ 02 全体像
-s = new_slide("提案の全体像：基本パッケージを軸に「足していく」",
-              "どの会場・どのイベントでも基本パッケージは同じ。コンテンツと会場規模に合わせて足すだけです",
+
+# ================================================================ 02 全体像（2系統×2軸）
+s = new_slide("提案の全体像：2系統 × 2軸のパッケージ",
+              "「汎用」と「ワークショップ専用」の2系統を、それぞれ「基本（中小規模）」と「大型」の2軸で用意します",
               "SUMMARY")
-cols = [("STEP1", "基本パッケージ", "basic.jpg", ["1ケース・2名・15分で展開", "クロス／タペストリー／のぼり", "POP差込什器／区画サイン",
-                                              "どの会場でもイベント感"]),
-        ("STEP2", "＋コンテンツ型パッケージ", "squeeze.jpg", ["型ごとに企画・制作物・展開を統一", "ワークショップ型／抽選会型", "遊具型／ゲーム型",
-                                                  "追加の設営は10分程度"]),
-        ("STEP3", "＋大型セット A／B／C", "large.jpg", ["大型会場だけ追加", "A ビッグバナー", "B 入口アーチ",
-                                                 "C 導線・装飾（足あと誘導）"])]
-for i, (st, t, img, items) in enumerate(cols):
-    x = 1.0 + i * 11.0
-    box(s, x, 3.2, 10.0, 1.2, fill=RED if i == 0 else DARKRED, body=f"{st}　{t}", size=15,
-        color=WHITE, bold=True, align=PP_ALIGN.CENTER, anchor=MSO_ANCHOR.MIDDLE)
-    picture(s, img, x, 4.4, w=10.0)
-    box(s, x, 11.15, 10.0, 4.4, fill=PINK if i == 0 else LIGHT,
-        body=["・" + it for it in items], size=13, bold=False, spacing=3)
-    if i < 2:
-        text(s, x + 10.05, 8.0, 0.9, 1.2, "＋", size=28, color=RED, bold=True, align=PP_ALIGN.CENTER)
-box(s, 1.0, 15.9, 31.8, 1.8, fill=WHITE, line=RED,
-    body="会場が決まったら選ぶのは2つだけ ──「コンテンツの型（WS／抽選会／遊具／ゲーム）」と「会場規模（中小／大型）」",
-    size=14, bold=True, color=RED, align=PP_ALIGN.CENTER, anchor=MSO_ANCHOR.MIDDLE)
+# 列見出し
+box(s, 6.6, 3.0, 12.8, 1.0, fill=GRAY, body="基本（中小規模・机1〜3台）", size=13, color=WHITE, bold=True,
+    align=PP_ALIGN.CENTER, anchor=MSO_ANCHOR.MIDDLE)
+box(s, 20.0, 3.0, 12.8, 1.0, fill=DARK, body="大型（1F広場・150㎡〜）", size=13, color=WHITE, bold=True,
+    align=PP_ALIGN.CENTER, anchor=MSO_ANCHOR.MIDDLE)
+rows_def = [("汎用\nパッケージ", "どんなイベントにも", [("basic.jpg", "基本パッケージ", "1ケース／2名・15分／クロス／タペストリー／のぼり／POP什器"),
+                                               ("large.jpg", "大型パッケージ", "基本パッケージ＋／A ビッグバナー／B 入口アーチ／C 足あと誘導")]),
+            ("WS専用\nパッケージ", "ぷにラボ・スノードーム", [("puni.jpg", "WS基本パッケージ", "基本パッケージ＋／作業台6席／見本棚・WS用POP／材料キットだけ入替"),
+                                                    ("ws_large.jpg", "WS大型パッケージ", "大型パッケージ＋／WS島2つ（24席）／フォトスポット／保護者待ち")])]
+for r, (lab, sub, cells) in enumerate(rows_def):
+    y = 4.3 + r * 6.75
+    box(s, 1.0, y, 5.3, 6.4, fill=RED if r == 0 else DARKRED, head=lab, body=sub, size=10,
+        color=WHITE, head_size=15, align=PP_ALIGN.CENTER, anchor=MSO_ANCHOR.MIDDLE)
+    for c, (img, t, d) in enumerate(cells):
+        x = 6.6 + c * 13.4
+        box(s, x, y, 12.8, 6.4, fill=PINK if r else LIGHT)
+        picture(s, img, x + 0.2, y + 0.2, h=6.0, caption=False)
+        text(s, x + 9.3, y + 0.4, 3.4, 1.8, t.replace("パッケージ", "\nパッケージ"), size=12, bold=True, color=RED)
+        text(s, x + 9.3, y + 2.4, 3.4, 3.9, d.replace("\n", "／").split("／"), size=9, spacing=2)
+box(s, 1.0, 17.55, 31.8, 0.5, fill=None)
+text(s, 1.0, 17.45, 31.8, 0.6, "どの組み合わせも土台は基本パッケージ。会場が決まったら「系統（汎用／WS）」と「規模（基本／大型）」を選ぶだけです。画像はイメージ（AI生成）。",
+     size=10, bold=True, color=RED, align=PP_ALIGN.CENTER)
+
 
 # ================================================================ 03 課題
 s = new_slide("提案背景：イオンモールのイベント現場で起きていること",
@@ -272,6 +279,7 @@ for i, (n, t, d) in enumerate(issues):
 box(s, 1.0, 15.5, 31.8, 2.1, fill=PINK,
     body="→ 「会場ごとに毎回つくる」をやめ、どこでも使える土台＝基本パッケージを標準化することが解決の近道です",
     size=14, bold=True, color=RED, align=PP_ALIGN.CENTER, anchor=MSO_ANCHOR.MIDDLE)
+
 
 # ================================================================ 04 なぜこの組み合わせか
 s = new_slide("なぜ基本パッケージを「この組み合わせ」にしたのか",
@@ -300,6 +308,7 @@ box(s, 1.0, 14.0, 31.8, 3.6, fill=LIGHT, head="あえて入れなかった物", 
 text(s, 1.0, 17.55, 31.8, 0.5, "※設営・重さは目安（試作で実測して確定）。◎＝特に効く　○＝効く　−＝対象外",
      size=8, color=GRAY)
 
+
 # ================================================================ 05 基本パッケージの中身
 s = new_slide("基本パッケージの中身：キャスター付き1ケースに全部入る",
               "ケースの蓋の裏に「収納図」と「チェックリスト」。入れる場所が決まっているので、戻すときも迷いません",
@@ -326,6 +335,7 @@ box(s, 11.8, 13.2, 10.2, 4.4, fill=PINK, head="1ケースで発送・返送",
 box(s, 22.6, 13.2, 10.2, 4.4, fill=PINK, head="なくさない・忘れない",
     body=["蓋裏の収納図とチェックリストで確認。", "返却時は写真1枚で報告"], size=11, head_size=14,
     head_color=RED)
+
 
 # ================================================================ 06 15分で展開
 s = new_slide("基本パッケージだけで、2名・15分でこの売り場に",
@@ -377,6 +387,7 @@ for i, (v, l) in enumerate(kp):
     text(s, x, 16.3, 7.6, 0.9, l + "（目標）", size=12, color=WHITE if i == 0 else DARK,
          align=PP_ALIGN.CENTER, bold=True)
 
+
 # ================================================================ 07 配送・返送
 s = new_slide("配送も、戻すときも簡単に：ケースが「行って帰ってくる」運用",
               "大阪拠点から発送し、撤収後はそのまま返送。検品・補充してから次の会場へ回します", "LOGISTICS")
@@ -410,6 +421,7 @@ box(s, 1.0, 12.0, 13.0, 5.6, fill=PINK, head="配送の考え方", body=[
     "・会場規模・コンテンツが違っても、基本パッケージのケースは同じ",
     "・沖縄・北海道など遠方は、早めにパッケージを確定して発送",
     "・配送料は地域・物量に応じて別途お見積り"], size=11, head_size=13, head_color=RED)
+
 
 # ================================================================ 08 どんな会場でも
 s = new_slide("どんな会場でも、基本パッケージだけで「イベント感」が出せる",
@@ -472,137 +484,108 @@ box(s, 1.0, 14.8, 31.8, 2.8, fill=PINK, head="狭い会場でも「イベント�
     "この3つは会場の広さに関係なく出せる演出なので、基本パッケージに入れています。"], size=11,
     head_size=13, head_color=RED)
 
-# ================================================================ 09 型で統一する
-s = new_slide("コンテンツは「型」で統一する：コンテンツ型パッケージ",
-              "個々のコンテンツごとに考えず、「ワークショップ」「抽選会」などの型ごとに、企画・制作物・展開方法を1つに決めます",
-              "CONTENT PACKAGE")
-box(s, 1.0, 3.1, 31.8, 1.4, fill=PINK,
-    body="他キャリアでも、人気コンテンツは「企画・制作物・展開方法」を全国で統一したパッケージとして運用されています。これを、コンテンツの「型」単位で取り入れます。",
-    size=11, bold=True, color=RED, anchor=MSO_ANCHOR.MIDDLE)
-rows = [["統一するもの", "ワークショップ型", "抽選会型", "遊具型", "ゲーム型"],
-        ["企画（狙い・客層）", "親子の滞在時間をつくり\n保護者と会話する", "参加のハードルを下げ\n家族・年配層を集める", "遠くから人を集め\n大きな集客をつくる", "短時間で足を止め\n会話のきっかけに"],
-        ["統一物（POP・什器・小物）", "WS用POP・作業台セット\n見本棚・持ち帰り袋", "抽選会POP・抽選機\n景品棚・抽選券", "遊具POP・注意書き\n待機列サイン", "ゲームPOP・ゲーム機\n記録ボード"],
-        ["入れ替えるもの", "材料キットだけ\n（スクイーズ等）", "景品だけ", "遊具本体だけ", "ゲーム機だけ"],
-        ["レイアウト", "受付→待機→作業台\n→展示→相談席", "受付→抽選→景品\n→相談席", "入口→遊具→出口\n→相談席", "ゲーム台→結果発表\n→相談席"],
-        ["運営人員（目安）", "1〜2名", "1名〜", "安全管理1名", "0〜1名"],
-        ["追加設営（目標）", "＋10分", "＋10分", "＋20分", "＋5分"]]
-table(s, rows, 1.0, 4.9, [6.6, 6.3, 6.3, 6.3, 6.3], row_h=1.5, size=10,
-      aligns=[PP_ALIGN.LEFT] + [PP_ALIGN.CENTER] * 4, highlight_rows=(3,))
-text(s, 1.0, 15.6, 31.8, 2.0,
-     ["・新しいワークショップを始めるときも、材料キットを1つ作るだけ。POP・什器・レイアウト・運営フローはそのまま使えます",
-      "・どの代理店・どの会場でも、型ごとに同じ見た目・同じ流れで展開できます（教育・引き継ぎも型単位でできる）"],
-     size=11, spacing=3)
 
-# ================================================================ 10 ワークショップ型パッケージ
-s = new_slide("ワークショップ型パッケージ：WSはすべてこの形で展開",
-              "POP・作業台・見本棚・レイアウトは全WS共通。変えるのは「材料キット」だけです", "WORKSHOP PACKAGE")
-picture(s, "squeeze.jpg", 1.0, 3.1, w=16.0)
-rows = [["統一物（全WS共通・毎回同じ）", "数量"],
-        ["WS用POP（体験案内・所要時間・料金相談）", "4枚"],
-        ["作業台セット（作業マット・トレー）", "6席分"],
-        ["見本・完成品の展示棚", "1台"],
-        ["受付・待機列サイン（定員表示つき）", "1式"],
-        ["体験前ヒアリング用 簡易アンケート", "1式"],
-        ["持ち帰り袋（ブランドデザイン）", "50枚〜"]]
-table(s, rows, 17.6, 3.1, [12.0, 3.2], row_h=0.88, size=10,
-      aligns=[PP_ALIGN.LEFT, PP_ALIGN.CENTER])
-box(s, 17.6, 9.6, 15.2, 1.0, fill=DARKRED, body="入れ替えるのは「材料キット」だけ", size=13,
-    color=WHITE, bold=True, align=PP_ALIGN.CENTER, anchor=MSO_ANCHOR.MIDDLE)
-kits = [("スクイーズ", "色・型を選んで\n持ち帰れる"), ("スノードーム", "冬〜春の\n季節演出に"), ("目印チャーム", "スマホに付けられ\n会話につながる")]
-for i, (t, d) in enumerate(kits):
-    box(s, 17.6 + i * 5.1, 10.8, 4.9, 3.0, fill=PINK, head=t, body=d.split("\n"), size=10, head_size=13,
-        head_color=RED, align=PP_ALIGN.CENTER, anchor=MSO_ANCHOR.MIDDLE)
-kp = [("全WS共通", "POP・什器・レイアウト"), ("＋10分", "追加の設営（目標）"), ("1〜2名", "WS運営の人員"), ("6席", "作業台の標準定員")]
-for i, (v, l) in enumerate(kp):
-    x = 1.0 + i * 8.0
-    box(s, x, 14.4, 7.6, 3.2, fill=RED if i == 0 else LIGHT)
-    text(s, x, 14.6, 7.6, 1.6, v, size=24, bold=True, color=WHITE if i == 0 else RED, align=PP_ALIGN.CENTER)
-    text(s, x, 16.3, 7.6, 0.9, l, size=11, bold=True, color=WHITE if i == 0 else DARK, align=PP_ALIGN.CENTER)
+# ================================================================ ラフ図用ヘルパー
 
-# ================================================================ 11 ワークショップ型の展開ルール
-s = new_slide("ワークショップ型の「展開の仕方」も統一する",
-              "配置・流れ・役割を型として決めておけば、どの代理店・どの会場でも同じ品質で回せます", "WORKSHOP PACKAGE")
-# 配置図（上から見た図）
-box(s, 1.0, 3.1, 15.6, 1.0, fill=RED, body="統一レイアウト（上から見た図・中規模の例）", size=12, color=WHITE,
+
+def plan_area(slide, x0, y0, sc, mw, md, title=None, aisle="通路側"):
+    """上から見た図の枠（1mグリッド）。sc=1mあたりのcm."""
+    box(slide, x0, y0, mw * sc, md * sc, fill=WHITE, line=MID, lw=1)
+    for i in range(1, int(mw)):
+        ln = slide.shapes.add_connector(MSO_CONNECTOR.STRAIGHT, cm(x0 + i * sc), cm(y0), cm(x0 + i * sc), cm(y0 + md * sc))
+        ln.line.color.rgb = RGBColor(0xEE, 0xEE, 0xEE)
+        ln.line.width = Pt(0.5)
+    for j in range(1, int(md)):
+        ln = slide.shapes.add_connector(MSO_CONNECTOR.STRAIGHT, cm(x0), cm(y0 + j * sc), cm(x0 + mw * sc), cm(y0 + j * sc))
+        ln.line.color.rgb = RGBColor(0xEE, 0xEE, 0xEE)
+        ln.line.width = Pt(0.5)
+    ll = slide.shapes.add_shape(MSO_SHAPE.RECTANGLE, cm(x0), cm(y0), cm(mw * sc), cm(md * sc))
+    ll.fill.background(); ll.line.color.rgb = RED; ll.line.width = Pt(1.5); ll.line.dash_style = 4
+    ll.shadow.inherit = False
+    # 寸法
+    text(slide, x0, y0 - 0.65, mw * sc, 0.6, f"← {mw:g}m →", size=9, color=GRAY, align=PP_ALIGN.CENTER)
+    text(slide, x0 + mw * sc + 0.1, y0 + md * sc / 2 - 0.3, 1.6, 0.6, f"{md:g}m", size=9, color=GRAY)
+    box(slide, x0, y0 + md * sc + 0.1, mw * sc, 0.6, fill=LIGHT, body=f"{aisle}（通路はふさがない）", size=8,
+        color=GRAY, align=PP_ALIGN.CENTER, anchor=MSO_ANCHOR.MIDDLE)
+
+
+def item(slide, x0, y0, sc, mx, my, mw, md, label="", fill=RED, color=WHITE, shape=MSO_SHAPE.RECTANGLE,
+         size=7, line=None):
+    return box(slide, x0 + mx * sc, y0 + my * sc, mw * sc, md * sc, fill=fill, line=line, shape=shape,
+               body=label if label else None, size=size, color=color, bold=True, align=PP_ALIGN.CENTER,
+               anchor=MSO_ANCHOR.MIDDLE, lw=1)
+
+
+def num(slide, x, y, n, d=0.6):
+    box(slide, x, y, d, d, fill=DARK, shape=MSO_SHAPE.OVAL, body=str(n), size=7, color=WHITE, bold=True,
+        align=PP_ALIGN.CENTER, anchor=MSO_ANCHOR.MIDDLE)
+
+
+def legend_list(slide, x, y, w, entries, size=10, row=0.78):
+    for i, (n, t) in enumerate(entries):
+        num(slide, x, y + i * row + 0.05, n, 0.55)
+        text(slide, x + 0.75, y + i * row - 0.05, w - 0.8, 0.75, t, size=size)
+
+
+def feet(slide, x, y, n, dx, dy, size=0.35):
+    for i in range(n):
+        box(slide, x + i * dx, y + i * dy, size, size * 0.6, fill=RED, shape=MSO_SHAPE.OVAL)
+
+
+
+# ================================================================ 展開ラフ：基本パッケージ
+s = new_slide("展開ラフ案①：基本パッケージ（中小規模）",
+              "W4.5m×D3.0mの区画を想定。上から見た配置と、正面から見た高さのイメージ", "ROUGH PLAN｜BASIC")
+x0, y0, sc = 1.6, 4.0, 3.0
+plan_area(s, x0, y0, sc, 4.5, 3.0)
+item(s, x0, y0, sc, 0.5, 0.15, 0.9, 0.18, fill=DARK)
+item(s, x0, y0, sc, 3.1, 0.15, 0.9, 0.18, fill=DARK)
+item(s, x0, y0, sc, 0.05, 0.1, 0.3, 0.3, fill=RED, shape=MSO_SHAPE.OVAL)
+item(s, x0, y0, sc, 4.15, 0.1, 0.3, 0.3, fill=RED, shape=MSO_SHAPE.OVAL)
+item(s, x0, y0, sc, 0.45, 1.0, 1.8, 0.6, "机＋クロス", size=8)
+item(s, x0, y0, sc, 2.25, 1.0, 1.8, 0.6, "机＋クロス", size=8)
+item(s, x0, y0, sc, 0.1, 2.25, 0.5, 0.35, "POP", fill=WHITE, color=RED, line=RED)
+item(s, x0, y0, sc, 3.9, 2.25, 0.5, 0.35, "POP", fill=WHITE, color=RED, line=RED)
+item(s, x0, y0, sc, 1.6, 2.55, 1.3, 0.3, "待機サイン", fill=PINK, color=RED, size=6)
+for (n, mx, my) in [(1, 0.5, 0.45), (2, 0.0, 0.45), (3, 1.2, 1.65), (4, 0.65, 2.25), (5, 2.95, 2.5)]:
+    num(s, x0 + mx * sc, y0 + my * sc, n, 0.5)
+legend_list(s, 1.6, 14.4, 15, [(1, "タペストリー（W900×H2000）2本：背景"), (2, "のぼり 2本：通路からの目印"),
+                               (3, "机＋ストレッチクロス 2台：相談・体験の土台"), (4, "POP差込什器 2台：差し込むPOPで中身を表示"),
+                               ], size=9, row=0.72)
+text(s, 1.6, 17.3, 15, 0.6, "5：待機・受付サイン（列は区画内）", size=9)
+# 正面図
+text(s, 18.0, 3.1, 14.8, 0.7, "正面から見た図（高さのイメージ）", size=12, bold=True, color=RED)
+gx, gy, gs = 18.3, 12.8, 3.0  # 床の位置、1m=3cm
+ln = s.shapes.add_connector(MSO_CONNECTOR.STRAIGHT, cm(gx - 0.2), cm(gy), cm(gx + 4.6 * gs * 1.0), cm(gy))
+ln.line.color.rgb = DARK; ln.line.width = Pt(1.5)
+
+
+def elev(mx, mw, mh, fill=RED, label="", color=WHITE, shape=MSO_SHAPE.RECTANGLE, size=7):
+    box(s, gx + mx * gs, gy - mh * gs, mw * gs, mh * gs, fill=fill, shape=shape, body=label or None, size=size,
+        color=color, bold=True, align=PP_ALIGN.CENTER, anchor=MSO_ANCHOR.MIDDLE)
+
+
+elev(0.0, 0.35, 2.6, fill=RED, shape=MSO_SHAPE.FLOWCHART_DELAY)
+elev(4.15, 0.35, 2.6, fill=RED, shape=MSO_SHAPE.FLOWCHART_DELAY)
+elev(0.5, 0.9, 2.0, fill=WHITE, label="", color=RED)
+elev(3.1, 0.9, 2.0, fill=WHITE, label="", color=RED)
+for mx in (0.5, 3.1):
+    box(s, gx + mx * gs, gy - 2.0 * gs, 0.9 * gs, 2.0 * gs, fill=None, line=RED, lw=1)
+    box(s, gx + mx * gs, gy - 1.0 * gs, 0.9 * gs, 1.0 * gs, fill=RED)
+    text(s, gx + mx * gs, gy - 1.8 * gs, 0.9 * gs, 1.6, ["スマホ", "相談会"], size=8, bold=True, color=RED,
+         align=PP_ALIGN.CENTER)
+elev(0.45, 1.8, 0.7, fill=RED, label="クロス", size=8)
+elev(2.25, 1.8, 0.7, fill=RED, label="クロス", size=8)
+elev(1.55, 0.5, 1.2, fill=WHITE, label="", color=RED)
+box(s, gx + 1.55 * gs, gy - 1.2 * gs, 0.5 * gs, 1.2 * gs, fill=WHITE, line=RED, lw=1)
+box(s, gx + 1.55 * gs, gy - 1.2 * gs, 0.5 * gs, 0.45 * gs, fill=RED, body="POP", size=7, color=WHITE,
     bold=True, align=PP_ALIGN.CENTER, anchor=MSO_ANCHOR.MIDDLE)
-box(s, 1.0, 4.1, 15.6, 9.4, fill=WHITE, line=MID)
-ll = s.shapes.add_shape(MSO_SHAPE.RECTANGLE, cm(1.5), cm(4.5), cm(14.6), cm(7.0))
-ll.fill.background(); ll.line.color.rgb = RED; ll.line.width = Pt(1.5); ll.line.dash_style = 4
-ll.shadow.inherit = False
-box(s, 1.5, 11.8, 14.6, 1.4, fill=LIGHT, body="通路（ふさがない）", size=9, color=GRAY,
-    align=PP_ALIGN.CENTER, anchor=MSO_ANCHOR.MIDDLE)
-zones = [("①受付", 2.0, 8.6, 2.8, 2.4, RED), ("②待機", 2.0, 5.0, 2.8, 3.2, GRAY),
-         ("③作業台（6席）", 5.4, 6.6, 5.4, 2.6, RED), ("④見本・展示", 5.4, 4.9, 5.4, 1.3, DARKRED),
-         ("⑤相談席", 11.4, 6.6, 4.2, 4.4, DARK)]
-for t, x, y, w, h, c in zones:
-    box(s, x, y, w, h, fill=c, body=t, size=10, color=WHITE, bold=True, align=PP_ALIGN.CENTER,
-        anchor=MSO_ANCHOR.MIDDLE)
-box(s, 5.4, 9.6, 5.4, 1.4, fill=PINK, body="保護者の待ち位置", size=9, color=RED, bold=True,
-    align=PP_ALIGN.CENTER, anchor=MSO_ANCHOR.MIDDLE)
-# 流れと役割
-rows = [["流れ", "やること", "担当"],
-        ["①受付", "体験前に簡易アンケートで困りごと・相談意向を伺う", "販売スタッフ"],
-        ["②待機", "列は区画内。待ち時間に料金相談POPを案内", "販売スタッフ"],
-        ["③体験", "1回15分程度。子どもが作る間に保護者と会話", "WS運営"],
-        ["④展示", "見本で興味を引き、完成品を撮影", "WS運営"],
-        ["⑤相談", "相談意向のある方を着座・提案へ", "クローザー"]]
-table(s, rows, 17.2, 3.1, [3.0, 9.4, 3.2], row_h=1.0, size=10)
-box(s, 17.2, 9.4, 15.6, 4.1, fill=PINK, head="型として決めておくルール", body=[
-    "・体験の前に話を伺う（A型）。体験後の声掛けだけにしない",
-    "・待機列・保護者の待ち位置はすべてリースライン内",
-    "・定員6席。満席時は「次は○分後」札で案内",
-    "・朝礼でトーク・役割・注意事項を読み合わせ"], size=10, head_size=12, head_color=RED, spacing=2)
-box(s, 1.0, 14.1, 31.8, 3.5, fill=LIGHT, head="型パッケージに同梱するもの（運用の統一）", body=[
-    "写真付き設営マニュアル／統一レイアウト図（中小・大型）／受付トーク例／役割表／朝礼チェックシート／日報の記録項目（参加数・着座数・相談意向）"],
-    size=11, head_size=13)
+for h, lab in [(2.6, "2.6m"), (2.0, "2.0m"), (0.7, "0.7m")]:
+    text(s, gx + 4.6 * gs, gy - h * gs - 0.3, 1.8, 0.6, f"─ {lab}", size=8, color=GRAY)
+rows = [["項目", "目安"], ["区画", "W4.5m×D3.0m（約13.5㎡）"], ["最大の高さ", "のぼり 約2.6m"],
+        ["設営", "2名・15分（目標）"], ["使う施設備品", "机2台（クロスで統一）"]]
+table(s, rows, 18.0, 13.6, [4.6, 10.2], row_h=0.8, size=10)
 
-# ================================================================ 12 抽選会型パッケージ
-s = new_slide("抽選会型パッケージ：同じ基本パッケージの上に",
-              "抽選機・POP・景品棚・流れは全抽選会で共通。変えるのは「景品」だけです", "LOTTERY PACKAGE")
-picture(s, "lottery.jpg", 1.0, 3.1, w=16.0)
-rows = [["統一物（全抽選会共通）", "数量"],
-        ["抽選会POP（参加方法・景品案内）", "4枚"],
-        ["エア抽選機（送風機付き）", "1台"],
-        ["抽選券・抽選ボール", "1式"],
-        ["景品棚・景品POP", "1台"],
-        ["受付・待機列サイン", "1式"],
-        ["当選記録シート・簡易アンケート", "1式"]]
-table(s, rows, 17.6, 3.1, [12.0, 3.2], row_h=0.88, size=10,
-      aligns=[PP_ALIGN.LEFT, PP_ALIGN.CENTER])
-flow = ["受付・\nアンケート", "抽選", "景品の\nお渡し", "相談席"]
-for i, t in enumerate(flow):
-    x = 17.6 + i * 3.9
-    box(s, x, 9.6, 3.3, 2.0, fill=RED if i == 0 else LIGHT, body=t.split("\n"), size=10, bold=True,
-        color=WHITE if i == 0 else DARK, align=PP_ALIGN.CENTER, anchor=MSO_ANCHOR.MIDDLE)
-    if i < 3:
-        arrow(s, x + 3.33, 10.3, 0.55, 0.6)
-text(s, 17.6, 11.9, 15.2, 2.2,
-     ["・受付のアンケートで、キャリア・困りごとを伺ってから抽選", "・年配層の多い平日にも参加しやすい",
-      "・景品の上限・参加条件は景品表示法とドコモ様のルールに沿って設定"], size=10, spacing=2)
-kp = [("全抽選会共通", "抽選機・POP・流れ"), ("＋10分", "追加の設営（目標）"), ("1名〜", "運営の人員"), ("景品だけ", "入れ替えるもの")]
-for i, (v, l) in enumerate(kp):
-    x = 1.0 + i * 8.0
-    box(s, x, 14.4, 7.6, 3.2, fill=RED if i == 0 else LIGHT)
-    text(s, x, 14.6, 7.6, 1.6, v, size=24, bold=True, color=WHITE if i == 0 else RED, align=PP_ALIGN.CENTER)
-    text(s, x, 16.3, 7.6, 0.9, l, size=11, bold=True, color=WHITE if i == 0 else DARK, align=PP_ALIGN.CENTER)
-
-# ================================================================ 13 遊具型・ゲーム型
-s = new_slide("遊具型・ゲーム型パッケージ", "同じ考え方で、型ごとに統一物・入れ替えるもの・展開ルールを決めます",
-              "OTHER PACKAGES")
-rows = [["", "遊具型パッケージ", "ゲーム型パッケージ"],
-        ["狙い", "遠くから人を集め、大きな集客をつくる", "短時間で足を止め、会話のきっかけをつくる"],
-        ["統一物", "遊具POP・注意書き・待機列サイン・靴置き・マット", "ゲームPOP・記録ボード・景品カゴ"],
-        ["入れ替えるもの", "遊具本体（エアトランポリン等）", "ゲーム機（モグラ叩き・ストップウォッチ・イライラ棒等）"],
-        ["統一レイアウト", "入口→遊具→出口→相談席（一方通行）", "ゲーム台→結果発表→相談席"],
-        ["展開ルール", "身長・人数制限を掲示。安全管理者が常時付く", "1回1分程度。結果を話題に声を掛ける"],
-        ["運営人員（目安）", "安全管理1名", "0〜1名"],
-        ["追加設営（目標）", "＋20分（電源・送風機の確認含む）", "＋5分"],
-        ["合う会場", "大型（広さ・高さ・電源が必要）", "中小・大型"]]
-table(s, rows, 1.0, 3.1, [6.0, 12.9, 12.9], row_h=1.3, size=11)
-box(s, 1.0, 15.2, 31.8, 2.4, fill=PINK,
-    body=["どの型も「基本パッケージ＋型パッケージ」の組み合わせ。反応が弱ければ、当日中に別の型へ入れ替えられます。",
-          "※運営人員・設営時間は目安です（10月30日ご提案のコンテンツ運営条件と整合）"],
-    size=11, bold=True, color=RED, anchor=MSO_ANCHOR.MIDDLE)
 
 # ================================================================ 12 大型会場
 s = new_slide("大型会場では、基本パッケージに「A・B・C」を追加",
@@ -633,6 +616,7 @@ box(s, 1.0, 16.3, 31.8, 1.3, fill=PINK,
     body="設営の目標：3〜4名で45〜60分（基本15分と並行してA・B・Cを組む）／入口アーチは施設の高さ制限・掲出ルールを事前に確認",
     size=11, bold=True, color=RED, align=PP_ALIGN.CENTER, anchor=MSO_ANCHOR.MIDDLE)
 
+
 # ================================================================ 12a ビッグバナー
 s = new_slide("大型セットA：ビッグバナー（大判バナースタンド）",
               "記者会見や展示会で使われる大判のバナースタンド。会場のどこからでも「ドコモのイベント」と分かる背景をつくります",
@@ -656,6 +640,7 @@ for i, (t, d) in enumerate(pts):
 text(s, 18.6, 11.4, 14.2, 2.6,
      ["※仕様・サイズは市販の大判バナースタンドを想定した目安です。",
       "　会場の高さ制限・掲出ルールを会場カルテで確認してから手配します。"], size=9, color=GRAY)
+
 
 # ================================================================ 12b 足あと誘導
 s = new_slide("1Fの広い会場には「足あとマーク」で導線をつくる（大型セットC）",
@@ -693,6 +678,428 @@ for i, (v, l) in enumerate(kp):
 text(s, 1.0, 13.25, 16.0, 1.0,
      "※区画（リースライン）の外の床に貼る場合は、施設の許可が必要です。許可が出ない会場では区画内だけで使います。",
      size=9, color=GRAY)
+
+
+# ================================================================ 展開ラフ：大型パッケージ
+s = new_slide("展開ラフ案②：大型パッケージ（1F広場）",
+              "W12m×D12mの区画を想定。足あと→入口アーチ→体験→出口→相談席の一方通行で流します", "ROUGH PLAN｜LARGE")
+x0, y0, sc = 2.9, 3.6, 1.1
+plan_area(s, x0, y0, sc, 12, 12, aisle="メイン通路側")
+item(s, x0, y0, sc, 3.0, 0.15, 6.0, 0.6, "A ビッグバナー（W6m）", fill=DARK, size=7)
+item(s, x0, y0, sc, 3.5, 1.2, 5.0, 2.4, "フォトスポット／ステージ", fill=PINK, color=RED, size=8)
+item(s, x0, y0, sc, 2.5, 4.6, 7.0, 3.4, "体験エリア\n（型パッケージを展開）", fill=RED, size=9)
+item(s, x0, y0, sc, 9.6, 8.6, 2.2, 2.8, "相談席\n×4", fill=DARK, size=8)
+item(s, x0, y0, sc, 0.3, 4.6, 1.6, 6.0, "待機列", fill=LIGHT, color=GRAY, size=8, line=MID)
+item(s, x0, y0, sc, 0.4, 10.9, 2.2, 0.9, "B アーチ", fill=RED, size=8, shape=MSO_SHAPE.ROUNDED_RECTANGLE)
+item(s, x0, y0, sc, 2.9, 10.6, 2.6, 1.0, "受付（基本P）", fill=WHITE, color=RED, line=RED, size=7)
+item(s, x0, y0, sc, 7.4, 10.9, 1.8, 0.9, "出口", fill=GRAY, size=8)
+for mx in (0.1, 11.6):
+    for my in (0.2, 3.5, 7.0):
+        item(s, x0, y0, sc, mx, my, 0.3, 0.3, fill=RED, shape=MSO_SHAPE.OVAL)
+feet(s, x0 - 1.9, y0 + 12 * sc + 0.2, 5, 0.45, -0.42)
+text(s, x0 - 2.1, y0 + 12 * sc - 4.4, 2.0, 2.0, ["C", "足あと", "誘導"], size=8, bold=True, color=RED)
+arrow(s, x0 + 8.0 * sc, y0 + 9.2 * sc, 1.4, 0.6)
+legend_list(s, 17.8, 3.6, 15.0, [
+    (1, "C 足あとマーク：メイン通路から入口アーチまで約10m誘導"),
+    (2, "B 入口アーチ：入口を示し、出口と分ける（事前承認制）"),
+    (3, "受付：基本パッケージで受付・待機の見た目をつくる"),
+    (4, "待機列：ポールとサインで区画内に収める"),
+    (5, "体験エリア：ワークショップ・抽選会など型パッケージ"),
+    (6, "フォトスポット：ビッグバナー前で完成品・家族写真"),
+    (7, "出口→相談席：体験後すぐにヒアリング・提案"),
+], size=10, row=0.85)
+rows = [["項目", "目安"], ["区画", "W12m×D12m（約144㎡）"], ["人数・設営", "3〜4名・45〜60分（目標）"],
+        ["ケース数", "3〜4（基本＋型＋A・B・C）"], ["事前確認", "床貼り・アーチ高さ・電源"]]
+table(s, rows, 17.8, 10.2, [4.6, 10.4], row_h=0.85, size=10)
+box(s, 17.8, 14.8, 15.0, 2.8, fill=PINK, head="ポイント", body=[
+    "入口と出口を分けて一方通行にし、体験後の家族を必ず相談席の前に通す。",
+    "待機列・保護者の待ち位置もすべて区画内に収める。"], size=10, head_size=12, head_color=RED)
+
+
+# ================================================================ 09 型で統一する
+s = new_slide("コンテンツは「型」で統一する：コンテンツ型パッケージ",
+              "個々のコンテンツごとに考えず、「ワークショップ」「抽選会」などの型ごとに、企画・制作物・展開方法を1つに決めます",
+              "CONTENT PACKAGE")
+box(s, 1.0, 3.1, 31.8, 1.4, fill=PINK,
+    body="他キャリアでも、人気コンテンツは「企画・制作物・展開方法」を全国で統一したパッケージとして運用されています。これを、コンテンツの「型」単位で取り入れます。",
+    size=11, bold=True, color=RED, anchor=MSO_ANCHOR.MIDDLE)
+rows = [["統一するもの", "ワークショップ型", "抽選会型", "遊具型", "ゲーム型"],
+        ["企画（狙い・客層）", "親子の滞在時間をつくり\n保護者と会話する", "参加のハードルを下げ\n家族・年配層を集める", "遠くから人を集め\n大きな集客をつくる", "短時間で足を止め\n会話のきっかけに"],
+        ["統一物（POP・什器・小物）", "WS用POP・作業台セット\n見本棚・持ち帰り袋", "抽選会POP・抽選機\n景品棚・抽選券", "遊具POP・注意書き\n待機列サイン", "ゲームPOP・ゲーム機\n記録ボード"],
+        ["入れ替えるもの", "材料キットだけ\n（スクイーズ等）", "景品だけ", "遊具本体だけ", "ゲーム機だけ"],
+        ["レイアウト", "受付→待機→作業台\n→展示→相談席", "受付→抽選→景品\n→相談席", "入口→遊具→出口\n→相談席", "ゲーム台→結果発表\n→相談席"],
+        ["運営人員（目安）", "1〜2名", "1名〜", "安全管理1名", "0〜1名"],
+        ["追加設営（目標）", "＋10分", "＋10分", "＋20分", "＋5分"]]
+table(s, rows, 1.0, 4.9, [6.6, 6.3, 6.3, 6.3, 6.3], row_h=1.5, size=10,
+      aligns=[PP_ALIGN.LEFT] + [PP_ALIGN.CENTER] * 4, highlight_rows=(3,))
+text(s, 1.0, 15.6, 31.8, 2.0,
+     ["・新しいワークショップを始めるときも、材料キットを1つ作るだけ。POP・什器・レイアウト・運営フローはそのまま使えます",
+      "・どの代理店・どの会場でも、型ごとに同じ見た目・同じ流れで展開できます（教育・引き継ぎも型単位でできる）"],
+     size=11, spacing=3)
+
+
+# ================================================================ WS専用パッケージ（2軸）
+s = new_slide("ワークショップ専用パッケージ：WS基本／WS大型の2軸",
+              "ぷにラボ・スノードームなどのWSは、規模に合わせて2つのパッケージから選びます", "WORKSHOP PACKAGE")
+picture(s, "puni.jpg", 1.0, 3.1, w=15.4)
+picture(s, "ws_large.jpg", 17.4, 3.1, w=15.4)
+box(s, 1.0, 13.45, 15.4, 1.0, fill=RED, body="WS基本パッケージ（中小規模）", size=14, color=WHITE, bold=True,
+    align=PP_ALIGN.CENTER, anchor=MSO_ANCHOR.MIDDLE)
+box(s, 17.4, 13.45, 15.4, 1.0, fill=DARKRED, body="WS大型パッケージ（1F広場）", size=14, color=WHITE, bold=True,
+    align=PP_ALIGN.CENTER, anchor=MSO_ANCHOR.MIDDLE)
+box(s, 1.0, 14.45, 15.4, 3.2, fill=LIGHT, body=[
+    "構成：基本パッケージ＋WSセット（作業台6席・見本棚・WS用POP）",
+    "区画：W6m×D4m程度／運営：WS1〜2名＋販売スタッフ",
+    "設営：2名・25分（目標）／1日の参加：約100名（1回15分×6席の場合）"], size=10, spacing=2)
+box(s, 17.4, 14.45, 15.4, 3.2, fill=PINK, body=[
+    "構成：大型パッケージ（A・B・C）＋WSセット×2島（24席）",
+    "区画：W12m×D12m程度／運営：WS3〜4名＋販売スタッフ",
+    "設営：4名・60分（目標）／フォトスポット・保護者待ち・相談席4卓"], size=10, spacing=2)
+
+
+# ================================================================ ぷにラボ
+s = new_slide("WSイメージ①：ぷにラボ（スクイーズづくり）",
+              "色を選んで、型からはがして、パウダーをつけて持ち帰る。ぷにぷにの手ざわりで、親子の会話が自然に生まれます",
+              "WORKSHOP｜PUNI LAB")
+picture(s, "puni.jpg", 1.0, 3.1, w=19.5)
+steps = [("1", "色を選ぶ", "ピンク・ミント・ラベンダーなど\n好きな色を選ぶ"), ("2", "型からはがす", "肉球・ハートなどの型から\nそっとはがす"),
+         ("3", "パウダーをつける", "ベタつかないように\nパウダーをまぶす"), ("4", "袋に入れて完成", "袋に入れて\nそのまま持ち帰り")]
+for i, (n, t, d) in enumerate(steps):
+    y = 3.1 + i * 2.85
+    box(s, 21.1, y, 1.8, 2.5, fill=RED, body=n, size=22, color=WHITE, bold=True, align=PP_ALIGN.CENTER,
+        anchor=MSO_ANCHOR.MIDDLE)
+    box(s, 22.9, y, 9.9, 2.5, fill=PINK if i % 2 == 0 else LIGHT, head=t, body=d.split("\n"), size=10,
+        head_size=13, head_color=RED, anchor=MSO_ANCHOR.MIDDLE)
+kp = [("約15分", "1回の体験"), ("6席", "WS基本の作業台"), ("持ち帰り", "完成品はその場で"), ("大型肉球", "成約特典・景品にも")]
+for i, (v, l) in enumerate(kp):
+    x = 1.0 + i * 8.0
+    box(s, x, 16.3, 7.6, 1.5, fill=RED if i == 0 else LIGHT, body=f"{v}｜{l}", size=12, bold=True,
+        color=WHITE if i == 0 else RED, align=PP_ALIGN.CENTER, anchor=MSO_ANCHOR.MIDDLE)
+text(s, 21.1, 14.6, 11.7, 1.4, ["子どもが作っている間に、保護者へ", "困りごと・スマホの相談をうかがいます"],
+     size=10, bold=True, color=RED)
+
+
+# ================================================================ スノードーム
+s = new_slide("WSイメージ②：スノードームづくり",
+              "ミニフィギュアとラメ雪を選んで、自分だけの雪景色に。冬〜春の季節演出にぴったりのワークショップです",
+              "WORKSHOP｜SNOW DOME")
+picture(s, "snowdome.jpg", 1.0, 3.1, w=19.5)
+steps = [("1", "ドームを選ぶ", "透明ドームと台座を\n受け取る"), ("2", "飾りを置く", "雪だるま・ツリーなど\nミニフィギュアを配置"),
+         ("3", "ラメ雪を入れる", "シルバー・ホワイトの\nラメ雪を選んで入れる"), ("4", "ふたを閉めて完成", "ふたを閉めて\nそのまま持ち帰り")]
+for i, (n, t, d) in enumerate(steps):
+    y = 3.1 + i * 2.85
+    box(s, 21.1, y, 1.8, 2.5, fill=RED, body=n, size=22, color=WHITE, bold=True, align=PP_ALIGN.CENTER,
+        anchor=MSO_ANCHOR.MIDDLE)
+    box(s, 22.9, y, 9.9, 2.5, fill=PINK if i % 2 == 0 else LIGHT, head=t, body=d.split("\n"), size=10,
+        head_size=13, head_color=RED, anchor=MSO_ANCHOR.MIDDLE)
+kp = [("15〜20分", "1回の体験"), ("6席", "WS基本の作業台"), ("持ち帰り", "飾れる完成品"), ("冬〜春", "季節の演出に")]
+for i, (v, l) in enumerate(kp):
+    x = 1.0 + i * 8.0
+    box(s, x, 16.3, 7.6, 1.5, fill=RED if i == 0 else LIGHT, body=f"{v}｜{l}", size=12, bold=True,
+        color=WHITE if i == 0 else RED, align=PP_ALIGN.CENTER, anchor=MSO_ANCHOR.MIDDLE)
+text(s, 21.1, 14.6, 11.7, 1.4, ["ぷにラボと同じ作業台・POP・レイアウトで、", "材料キットを入れ替えるだけで展開できます"],
+     size=10, bold=True, color=RED)
+
+
+# ================================================================ 10 ワークショップ型パッケージ
+s = new_slide("ワークショップ型パッケージ：WSはすべてこの形で展開",
+              "POP・作業台・見本棚・レイアウトは全WS共通。変えるのは「材料キット」だけです", "WORKSHOP PACKAGE")
+picture(s, "squeeze.jpg", 1.0, 3.1, w=16.0)
+rows = [["統一物（全WS共通・毎回同じ）", "数量"],
+        ["WS用POP（体験案内・所要時間・料金相談）", "4枚"],
+        ["作業台セット（作業マット・トレー）", "6席分"],
+        ["見本・完成品の展示棚", "1台"],
+        ["受付・待機列サイン（定員表示つき）", "1式"],
+        ["体験前ヒアリング用 簡易アンケート", "1式"],
+        ["持ち帰り袋（ブランドデザイン）", "50枚〜"]]
+table(s, rows, 17.6, 3.1, [12.0, 3.2], row_h=0.88, size=10,
+      aligns=[PP_ALIGN.LEFT, PP_ALIGN.CENTER])
+box(s, 17.6, 9.6, 15.2, 1.0, fill=DARKRED, body="入れ替えるのは「材料キット」だけ", size=13,
+    color=WHITE, bold=True, align=PP_ALIGN.CENTER, anchor=MSO_ANCHOR.MIDDLE)
+kits = [("スクイーズ", "色・型を選んで\n持ち帰れる"), ("スノードーム", "冬〜春の\n季節演出に"), ("目印チャーム", "スマホに付けられ\n会話につながる")]
+for i, (t, d) in enumerate(kits):
+    box(s, 17.6 + i * 5.1, 10.8, 4.9, 3.0, fill=PINK, head=t, body=d.split("\n"), size=10, head_size=13,
+        head_color=RED, align=PP_ALIGN.CENTER, anchor=MSO_ANCHOR.MIDDLE)
+kp = [("全WS共通", "POP・什器・レイアウト"), ("＋10分", "追加の設営（目標）"), ("1〜2名", "WS運営の人員"), ("6席", "作業台の標準定員")]
+for i, (v, l) in enumerate(kp):
+    x = 1.0 + i * 8.0
+    box(s, x, 14.4, 7.6, 3.2, fill=RED if i == 0 else LIGHT)
+    text(s, x, 14.6, 7.6, 1.6, v, size=24, bold=True, color=WHITE if i == 0 else RED, align=PP_ALIGN.CENTER)
+    text(s, x, 16.3, 7.6, 0.9, l, size=11, bold=True, color=WHITE if i == 0 else DARK, align=PP_ALIGN.CENTER)
+
+
+# ================================================================ 展開ラフ：WS基本パッケージ
+s = new_slide("展開ラフ案③：WS基本パッケージ（中小規模）",
+              "W6m×D4mの区画を想定。受付→待機→作業台→見本・撮影→相談席の流れを区画内で完結させます", "ROUGH PLAN｜WS BASIC")
+x0, y0, sc = 1.6, 4.0, 2.55
+plan_area(s, x0, y0, sc, 6.0, 4.0)
+item(s, x0, y0, sc, 0.6, 0.15, 0.9, 0.18, fill=DARK)
+item(s, x0, y0, sc, 2.6, 0.15, 0.9, 0.18, fill=DARK)
+item(s, x0, y0, sc, 0.05, 0.1, 0.3, 0.3, fill=RED, shape=MSO_SHAPE.OVAL)
+item(s, x0, y0, sc, 5.65, 0.1, 0.3, 0.3, fill=RED, shape=MSO_SHAPE.OVAL)
+item(s, x0, y0, sc, 1.8, 0.55, 1.4, 0.4, "見本棚", fill=DARKRED, size=7)
+item(s, x0, y0, sc, 1.0, 1.4, 3.6, 0.9, "作業台（6席）", fill=RED, size=8)
+for k in range(3):
+    item(s, x0, y0, sc, 1.3 + k * 1.2, 2.4, 0.35, 0.35, fill=GRAY, shape=MSO_SHAPE.OVAL)
+item(s, x0, y0, sc, 1.0, 2.95, 3.6, 0.45, "保護者の待ち位置", fill=PINK, color=RED, size=7)
+item(s, x0, y0, sc, 0.1, 2.0, 0.8, 1.6, "待機", fill=LIGHT, color=GRAY, line=MID, size=7)
+item(s, x0, y0, sc, 0.1, 3.65, 1.5, 0.3, "受付", fill=WHITE, color=RED, line=RED, size=7)
+item(s, x0, y0, sc, 4.8, 1.2, 1.1, 2.4, "相談席", fill=DARK, size=7)
+for (n, mx, my) in [(1, 1.6, 3.6), (2, 0.15, 1.75), (3, 1.0, 1.15), (4, 1.8, 0.95), (5, 4.85, 0.95)]:
+    num(s, x0 + mx * sc, y0 + my * sc, n, 0.5)
+legend_list(s, 18.0, 3.6, 14.8, [
+    (1, "受付：体験前に簡易アンケートで困りごとをうかがう"),
+    (2, "待機：列は区画内。待ち時間に料金相談POPを案内"),
+    (3, "作業台6席：子どもが作る間、保護者は後ろで待つ"),
+    (4, "見本棚：完成見本で興味を引き、完成品を撮影"),
+    (5, "相談席：相談意向のある方を着座・提案へ"),
+], size=10, row=0.85)
+rows = [["項目", "目安"], ["区画", "W6m×D4m（約24㎡）"], ["人数", "WS1〜2名＋販売スタッフ"],
+        ["設営", "2名・25分（目標）"], ["参加の目安", "1回15分×6席＝1時間に最大24名"]]
+table(s, rows, 18.0, 8.4, [4.4, 10.4], row_h=0.85, size=10)
+box(s, 18.0, 13.0, 14.8, 4.6, fill=PINK, head="型として決めておくルール", body=[
+    "・体験の前に話をうかがう（A型）",
+    "・待機列・保護者の待ち位置はすべてリースライン内",
+    "・満席時は「次は○分後」札で案内",
+    "・朝礼でトーク・役割・注意事項を読み合わせ"], size=10, head_size=12, head_color=RED, spacing=2)
+text(s, 1.6, 15.9, 15.5, 1.6, ["使う品目：基本パッケージ（タペストリー・のぼり・クロス・サイン）",
+                              "＋WSセット（作業台マット・見本棚・WS用POP・材料キット）"], size=9, color=GRAY)
+
+
+# ================================================================ 展開ラフ：WS大型パッケージ
+s = new_slide("展開ラフ案④：WS大型パッケージ（1F広場）",
+              "W12m×D12m。ぷにラボ島とスノードーム島の2島（計24席）を、大型パッケージの導線の中に置きます", "ROUGH PLAN｜WS LARGE")
+x0, y0, sc = 2.7, 3.6, 1.05
+plan_area(s, x0, y0, sc, 12, 12, aisle="メイン通路側")
+item(s, x0, y0, sc, 3.0, 0.1, 6.0, 0.6, "A ビッグバナー", fill=DARK, size=7)
+item(s, x0, y0, sc, 4.0, 0.8, 4.0, 1.6, "フォトスポット", fill=PINK, color=RED, size=7)
+item(s, x0, y0, sc, 2.4, 3.2, 3.4, 3.0, "ぷにラボ島\n12席", fill=RED, size=8)
+item(s, x0, y0, sc, 6.4, 3.2, 3.4, 3.0, "スノードーム島\n12席", fill=DARKRED, size=8)
+item(s, x0, y0, sc, 2.4, 6.4, 7.4, 0.8, "保護者の待ち位置・見本棚", fill=PINK, color=RED, size=7)
+item(s, x0, y0, sc, 0.3, 3.2, 1.6, 7.0, "待機列", fill=LIGHT, color=GRAY, line=MID, size=7)
+item(s, x0, y0, sc, 9.6, 8.0, 2.2, 3.2, "相談席\n×4", fill=DARK, size=8)
+item(s, x0, y0, sc, 0.4, 10.9, 2.2, 0.9, "B アーチ", fill=RED, size=7, shape=MSO_SHAPE.ROUNDED_RECTANGLE)
+item(s, x0, y0, sc, 2.9, 10.5, 2.8, 1.0, "受付・アンケート", fill=WHITE, color=RED, line=RED, size=7)
+item(s, x0, y0, sc, 7.2, 10.9, 1.8, 0.9, "出口", fill=GRAY, size=7)
+for mx in (0.1, 11.6):
+    for my in (0.2, 3.5, 7.0):
+        item(s, x0, y0, sc, mx, my, 0.3, 0.3, fill=RED, shape=MSO_SHAPE.OVAL)
+feet(s, x0 - 1.9, y0 + 12 * sc + 0.2, 5, 0.45, -0.42)
+text(s, x0 - 2.1, y0 + 12 * sc - 4.4, 2.0, 2.0, ["C", "足あと", "誘導"], size=8, bold=True, color=RED)
+picture(s, "ws_large.jpg", 17.4, 3.1, w=15.4)
+rows = [["項目", "目安"], ["区画", "W12m×D12m（約144㎡）"], ["席数", "2島×12席＝24席"],
+        ["人数", "WS3〜4名＋販売スタッフ"], ["設営", "4名・60分（目標）"], ["参加の目安", "1時間に最大96名（1回15分）"]]
+table(s, rows, 17.4, 13.6, [4.4, 11.0], row_h=0.66, size=9)
+
+
+# ================================================================ POPデザイン①：汎用
+s = new_slide("POPデザイン案①：基本パッケージ（汎用・全イベント共通）",
+              "どのイベントでも使う「土台」のPOP。ロゴ位置・色・書体を統一し、中身は差し込みPOPで変えます", "POP DESIGN｜BASIC")
+
+
+def logo(slide, x, y, w, h, light=False):
+    lb = slide.shapes.add_shape(MSO_SHAPE.RECTANGLE, cm(x), cm(y), cm(w), cm(h))
+    lb.fill.background(); lb.shadow.inherit = False
+    lb.line.color.rgb = WHITE if light else RED; lb.line.width = Pt(0.75); lb.line.dash_style = 4
+    tf = lb.text_frame; tf.margin_left = tf.margin_right = cm(0.02)
+    fill_tf(tf, "ロゴ", 6, WHITE if light else RED, False, PP_ALIGN.CENTER)
+    tf.vertical_anchor = MSO_ANCHOR.MIDDLE
+
+
+def caption(slide, x, y, w, t, sub):
+    text(slide, x, y, w, 0.6, t, size=10, bold=True, align=PP_ALIGN.CENTER)
+    text(slide, x, y + 0.55, w, 0.6, sub, size=8, color=GRAY, align=PP_ALIGN.CENTER)
+
+
+# タペストリー（1:2.2）
+tx, ty, tw, th = 1.2, 3.3, 4.6, 10.2
+box(s, tx, ty, tw, th, fill=WHITE, line=MID, lw=0.75)
+box(s, tx, ty + th * 0.55, tw, th * 0.45, fill=RED)
+wave = s.shapes.add_shape(MSO_SHAPE.WAVE, cm(tx), cm(ty + th * 0.47), cm(tw), cm(1.3))
+wave.fill.solid(); wave.fill.fore_color.rgb = RED; wave.line.fill.background(); wave.shadow.inherit = False
+logo(s, tx + 1.3, ty + 0.5, 2.0, 0.8)
+text(s, tx + 0.2, ty + 1.9, tw - 0.4, 3.0, ["スマホ・", "おうちのネット"], size=14, bold=True, color=DARK, align=PP_ALIGN.CENTER)
+text(s, tx + 0.2, ty + 3.9, tw - 0.4, 1.0, "なんでも相談会", size=13, bold=True, color=RED, align=PP_ALIGN.CENTER)
+text(s, tx + 0.2, ty + 6.9, tw - 0.4, 1.2, "開催中", size=22, bold=True, color=WHITE, align=PP_ALIGN.CENTER)
+text(s, tx + 0.2, ty + 8.6, tw - 0.4, 1.0, "お気軽にお立ち寄りください", size=7, color=WHITE, align=PP_ALIGN.CENTER)
+caption(s, tx - 0.4, 13.7, tw + 0.8, "タペストリー", "W900×H2000mm")
+# のぼり（1:3）
+nx, ny, nw, nh = 7.0, 3.3, 3.2, 10.2
+box(s, nx, ny, nw, nh, fill=RED)
+box(s, nx, ny, nw, 0.5, fill=WHITE)
+logo(s, nx + 0.5, ny + 0.9, 2.2, 0.8, light=True)
+text(s, nx + 0.1, ny + 2.2, nw - 0.2, 7.0, ["相", "談", "会", "開", "催", "中"], size=18, bold=True, color=WHITE,
+     align=PP_ALIGN.CENTER)
+caption(s, nx - 0.5, 13.7, nw + 1.0, "のぼり", "W600×H1800mm")
+# 卓上POP A4縦
+px, py, pw, ph = 11.6, 3.3, 5.6, 7.9
+box(s, px, py, pw, ph, fill=WHITE, line=MID, lw=0.75)
+box(s, px, py, pw, 1.6, fill=RED)
+text(s, px + 0.2, py + 0.3, pw - 0.4, 1.0, "今の料金、見直しませんか？", size=9, bold=True, color=WHITE, align=PP_ALIGN.CENTER)
+text(s, px + 0.3, py + 2.0, pw - 0.6, 2.6, ["料金シミュレーション", "その場で", "かんたんに比較"], size=11, bold=True,
+     color=DARK, align=PP_ALIGN.CENTER)
+for i, t in enumerate(["スマホ", "光回線", "dカード"]):
+    box(s, px + 0.3 + i * 1.7, py + 5.0, 1.5, 1.2, fill=PINK, body=t, size=7, color=RED, bold=True,
+        align=PP_ALIGN.CENTER, anchor=MSO_ANCHOR.MIDDLE)
+logo(s, px + 1.8, py + 6.7, 2.0, 0.8)
+caption(s, px, 11.4, pw, "卓上POP", "A4（差し替え式スタンド）")
+# POP差込什器ヘッダー（差し替え3種）
+text(s, 18.3, 3.2, 14.5, 0.6, "POP差込什器のヘッダー（差し替え）", size=11, bold=True, color=RED)
+heads = [("ワークショップ開催中", RED), ("抽選会 開催中", DARKRED), ("スマホ相談 受付中", DARK)]
+for i, (t, c) in enumerate(heads):
+    box(s, 18.3, 4.0 + i * 1.65, 9.0, 1.4, fill=c, body=t, size=13, color=WHITE, bold=True,
+        align=PP_ALIGN.CENTER, anchor=MSO_ANCHOR.MIDDLE)
+text(s, 27.6, 4.0, 5.2, 4.6, ["W600×H200mm", "マグネットで", "差し替え。", "什器本体は共通"], size=9, color=GRAY)
+# 床サイン
+text(s, 18.3, 9.2, 14.5, 0.6, "床サイン（待機列・誘導）", size=11, bold=True, color=RED)
+box(s, 18.3, 10.0, 3.6, 3.6, fill=RED, shape=MSO_SHAPE.OVAL, body=["最後尾", "こちら"], size=12, color=WHITE,
+    bold=True, align=PP_ALIGN.CENTER, anchor=MSO_ANCHOR.MIDDLE)
+box(s, 22.4, 10.0, 3.6, 3.6, fill=WHITE, line=RED, shape=MSO_SHAPE.OVAL, body=["ここで", "お待ち", "ください"],
+    size=9, color=RED, bold=True, align=PP_ALIGN.CENTER, anchor=MSO_ANCHOR.MIDDLE, lw=3)
+for k in range(2):
+    box(s, 27.0 + k * 1.3, 10.4 + (1 - k) * 1.0, 0.9, 2.0, fill=RED, shape=MSO_SHAPE.OVAL)
+text(s, 26.6, 12.7, 4.0, 0.6, "足あとマーク", size=8, color=GRAY, align=PP_ALIGN.CENTER)
+text(s, 18.3, 13.9, 14.5, 0.6, "φ450mm・再剥離／防滑ラミネート", size=8, color=GRAY)
+box(s, 1.0, 15.2, 31.8, 2.4, fill=LIGHT, head="デザインの統一ルール（案）", body=[
+    "色：ドコモレッドと白の2色を基本／書体：メイリオ系の太字で遠くから読める大きさ／ロゴ：位置と余白を全POPで統一",
+    "※ロゴ・コピー・色の最終版は、ドコモ様のブランドガイドラインに沿って制作し、承認をいただいてから印刷します"],
+    size=10, head_size=12)
+
+
+# ================================================================ POPデザイン②：WS専用
+s = new_slide("POPデザイン案②：ワークショップ専用（ぷにラボ・スノードーム）",
+              "WS用POPは全WS共通の型。写真とタイトルだけ差し替えれば、どのワークショップにも使えます", "POP DESIGN｜WORKSHOP")
+# A型看板（B1縦）ぷにラボ
+for k, (img, title, sub, tm) in enumerate([("puni.jpg", "ぷにラボ", "ぷにぷにスクイーズをつくろう！", "約15分"),
+                                            ("snowdome.jpg", "スノードーム", "キラキラの雪景色をつくろう！", "15〜20分")]):
+    ax, ay, aw, ah = 1.2 + k * 7.6, 3.2, 6.8, 9.6
+    box(s, ax, ay, aw, ah, fill=WHITE, line=MID, lw=0.75)
+    box(s, ax, ay, aw, 1.4, fill=RED)
+    text(s, ax, ay + 0.25, aw, 1.0, "親子でつくろう！", size=13, bold=True, color=WHITE, align=PP_ALIGN.CENTER)
+    pic = s.shapes.add_picture(IMG + img, cm(ax + 0.3), cm(ay + 1.7), width=cm(aw - 0.6))
+    text(s, ax + 0.2, ay + 6.15, aw - 0.4, 1.1, title, size=20, bold=True, color=RED, align=PP_ALIGN.CENTER)
+    text(s, ax + 0.2, ay + 7.25, aw - 0.4, 0.7, sub, size=9, bold=True, color=DARK, align=PP_ALIGN.CENTER)
+    box(s, ax + 0.4, ay + 8.15, 2.9, 0.9, fill=PINK, body=f"所要 {tm}", size=8, color=RED, bold=True,
+        align=PP_ALIGN.CENTER, anchor=MSO_ANCHOR.MIDDLE)
+    box(s, ax + 3.5, ay + 8.15, 2.9, 0.9, fill=PINK, body="持ち帰りOK", size=8, color=RED, bold=True,
+        align=PP_ALIGN.CENTER, anchor=MSO_ANCHOR.MIDDLE)
+    logo(s, ax + aw - 1.6, ay + 0.3, 1.3, 0.75, light=True)
+    caption(s, ax, 13.0, aw, f"A型看板（{title}）", "B1縦・写真とタイトルだけ差し替え")
+# 作業台の手順POP（A4横）
+text(s, 16.6, 3.2, 16.2, 0.6, "作業台の手順POP（A4横・各席に設置）", size=11, bold=True, color=RED)
+box(s, 16.6, 3.9, 16.2, 4.2, fill=WHITE, line=MID, lw=0.75)
+box(s, 16.6, 3.9, 16.2, 0.9, fill=RED, body="ぷにラボのつくりかた", size=12, color=WHITE, bold=True,
+    align=PP_ALIGN.CENTER, anchor=MSO_ANCHOR.MIDDLE)
+for i, t in enumerate(["色をえらぶ", "かたから\nはがす", "パウダーを\nつける", "ふくろに\nいれる"]):
+    x = 17.0 + i * 3.95
+    box(s, x, 5.1, 1.0, 1.0, fill=RED, shape=MSO_SHAPE.OVAL, body=str(i + 1), size=12, color=WHITE, bold=True,
+        align=PP_ALIGN.CENTER, anchor=MSO_ANCHOR.MIDDLE)
+    text(s, x + 1.1, 5.05, 2.7, 1.6, t.split("\n"), size=10, bold=True)
+    if i < 3:
+        arrow(s, x + 3.35, 5.35, 0.45, 0.5)
+text(s, 16.8, 7.1, 15.8, 0.8, "わからないことは スタッフに 聞いてね！", size=9, color=GRAY, align=PP_ALIGN.CENTER)
+# 満席札・受付POP
+text(s, 16.6, 8.6, 16.2, 0.6, "受付・満席札・相談誘導", size=11, bold=True, color=RED)
+box(s, 16.6, 9.3, 5.0, 3.6, fill=RED, body=["ただいま満席", "次の回は", "○○:○○〜"], size=11, color=WHITE,
+    bold=True, align=PP_ALIGN.CENTER, anchor=MSO_ANCHOR.MIDDLE)
+box(s, 22.2, 9.3, 5.0, 3.6, fill=WHITE, line=RED, body=["受付はこちら", "かんたんな", "アンケートに", "ご協力ください"],
+    size=10, color=RED, bold=True, align=PP_ALIGN.CENTER, anchor=MSO_ANCHOR.MIDDLE, lw=2)
+box(s, 27.8, 9.3, 5.0, 3.6, fill=PINK, body=["お子さまの", "体験中に", "スマホのご相談も", "どうぞ"], size=10,
+    color=RED, bold=True, align=PP_ALIGN.CENTER, anchor=MSO_ANCHOR.MIDDLE)
+caption(s, 16.6, 13.0, 16.2, "卓上・スタンド用", "A4縦／満席札は時間を書き込める仕様")
+box(s, 1.0, 14.6, 31.8, 3.0, fill=LIGHT, head="WS用POPの統一ルール（案）", body=[
+    "・どのWSも「親子でつくろう！」の見出し、写真、タイトル、所要時間・持ち帰りの表示位置を同じにする",
+    "・参加条件・対象年齢・景品の有無はイベントごとに設定し、空欄に記入（景品は景品表示法とドコモ様ルールに沿う）",
+    "・画像はイメージ（AI生成）。実際のPOPには実施キットの写真を使います"], size=10, head_size=12)
+
+
+# ================================================================ POPデザイン③：大型
+s = new_slide("POPデザイン案③：大型パッケージ（ビッグバナー・入口・誘導）",
+              "遠くから見つけてもらうための大判POP。ビッグバナーはフォトスポットの背景も兼ねます", "POP DESIGN｜LARGE")
+# ビッグバナー（2:1）
+bx, by, bw, bh = 1.2, 3.4, 20.0, 8.0
+box(s, bx, by, bw, bh, fill=WHITE, line=MID, lw=0.75)
+wv = s.shapes.add_shape(MSO_SHAPE.WAVE, cm(bx), cm(by + 4.2), cm(bw), cm(2.2))
+wv.fill.solid(); wv.fill.fore_color.rgb = RED; wv.line.fill.background(); wv.shadow.inherit = False
+box(s, bx, by + 5.6, bw, bh - 5.6, fill=RED)
+logo(s, bx + 0.8, by + 0.6, 3.0, 1.1)
+text(s, bx + 0.8, by + 1.9, bw - 1.6, 1.6, "親子でワークショップ", size=26, bold=True, color=DARK)
+text(s, bx + 0.8, by + 3.4, bw - 1.6, 1.0, "つくって、あそんで、相談できる。", size=14, bold=True, color=RED)
+text(s, bx + 0.8, by + 6.1, 12, 1.0, "ドコモ ファミリーフェア（仮）", size=14, bold=True, color=WHITE)
+box(s, bx + 14.5, by + 0.6, 4.8, 3.4, fill=PINK, body=["ここで", "記念撮影", "OK！"], size=12, color=RED, bold=True,
+    align=PP_ALIGN.CENTER, anchor=MSO_ANCHOR.MIDDLE, shape=MSO_SHAPE.ROUNDED_RECTANGLE)
+caption(s, bx, 11.6, bw, "A ビッグバナー（スクリーン）", "W6000×H2250mm想定・フレーム共通、スクリーンだけ季節で差し替え")
+# 入口アーチ表示・出口サイン
+text(s, 22.2, 3.3, 10.6, 0.6, "B 入口・出口の表示", size=11, bold=True, color=RED)
+box(s, 22.2, 4.0, 5.0, 2.4, fill=RED, body=["入口", "ENTRANCE"], size=14, color=WHITE, bold=True,
+    align=PP_ALIGN.CENTER, anchor=MSO_ANCHOR.MIDDLE)
+box(s, 27.8, 4.0, 5.0, 2.4, fill=GRAY, body=["出口", "→ ご相談席"], size=14, color=WHITE, bold=True,
+    align=PP_ALIGN.CENTER, anchor=MSO_ANCHOR.MIDDLE)
+caption(s, 22.2, 6.5, 10.6, "アーチ上部・出口ポール用", "W600×H300mm")
+# 床の案内サイン
+text(s, 22.2, 7.8, 10.6, 0.6, "C 床の案内サイン・足あと", size=11, bold=True, color=RED)
+box(s, 22.2, 8.5, 3.8, 3.8, fill=RED, shape=MSO_SHAPE.OVAL, body=["この先", "ワーク", "ショップ"], size=11,
+    color=WHITE, bold=True, align=PP_ALIGN.CENTER, anchor=MSO_ANCHOR.MIDDLE)
+for k in range(3):
+    box(s, 26.8 + k * 1.9, 11.0 - k * 1.0, 0.8, 1.6, fill=RED, shape=MSO_SHAPE.OVAL)
+    box(s, 27.7 + k * 1.9, 10.4 - k * 1.0, 0.8, 1.6, fill=RED, shape=MSO_SHAPE.OVAL)
+caption(s, 22.2, 12.5, 10.6, "床サイン φ450mm／足あと 約W120×H280mm", "再剥離・防滑ラミネート")
+box(s, 1.0, 13.9, 31.8, 3.7, fill=LIGHT, head="大型POPの考え方", body=[
+    "・ビッグバナーは「遠くから見える」「写真に残る」の2役。完成品を持った家族写真の背景にして、SNSでも広がる",
+    "・入口と出口の表示をはっきり分け、体験後は必ず相談席の前を通る導線にする",
+    "・コピー・イベント名は施策ごとに差し替え（ここでは仮のコピー）。最終デザインはドコモ様の承認後に制作"],
+    size=10, head_size=12)
+
+
+# ================================================================ 12 抽選会型パッケージ
+s = new_slide("抽選会型パッケージ：同じ基本パッケージの上に",
+              "抽選機・POP・景品棚・流れは全抽選会で共通。変えるのは「景品」だけです", "LOTTERY PACKAGE")
+picture(s, "lottery.jpg", 1.0, 3.1, w=16.0)
+rows = [["統一物（全抽選会共通）", "数量"],
+        ["抽選会POP（参加方法・景品案内）", "4枚"],
+        ["エア抽選機（送風機付き）", "1台"],
+        ["抽選券・抽選ボール", "1式"],
+        ["景品棚・景品POP", "1台"],
+        ["受付・待機列サイン", "1式"],
+        ["当選記録シート・簡易アンケート", "1式"]]
+table(s, rows, 17.6, 3.1, [12.0, 3.2], row_h=0.88, size=10,
+      aligns=[PP_ALIGN.LEFT, PP_ALIGN.CENTER])
+flow = ["受付・\nアンケート", "抽選", "景品の\nお渡し", "相談席"]
+for i, t in enumerate(flow):
+    x = 17.6 + i * 3.9
+    box(s, x, 9.6, 3.3, 2.0, fill=RED if i == 0 else LIGHT, body=t.split("\n"), size=10, bold=True,
+        color=WHITE if i == 0 else DARK, align=PP_ALIGN.CENTER, anchor=MSO_ANCHOR.MIDDLE)
+    if i < 3:
+        arrow(s, x + 3.33, 10.3, 0.55, 0.6)
+text(s, 17.6, 11.9, 15.2, 2.2,
+     ["・受付のアンケートで、キャリア・困りごとを伺ってから抽選", "・年配層の多い平日にも参加しやすい",
+      "・景品の上限・参加条件は景品表示法とドコモ様のルールに沿って設定"], size=10, spacing=2)
+kp = [("全抽選会共通", "抽選機・POP・流れ"), ("＋10分", "追加の設営（目標）"), ("1名〜", "運営の人員"), ("景品だけ", "入れ替えるもの")]
+for i, (v, l) in enumerate(kp):
+    x = 1.0 + i * 8.0
+    box(s, x, 14.4, 7.6, 3.2, fill=RED if i == 0 else LIGHT)
+    text(s, x, 14.6, 7.6, 1.6, v, size=24, bold=True, color=WHITE if i == 0 else RED, align=PP_ALIGN.CENTER)
+    text(s, x, 16.3, 7.6, 0.9, l, size=11, bold=True, color=WHITE if i == 0 else DARK, align=PP_ALIGN.CENTER)
+
+
+# ================================================================ 13 遊具型・ゲーム型
+s = new_slide("遊具型・ゲーム型パッケージ", "同じ考え方で、型ごとに統一物・入れ替えるもの・展開ルールを決めます",
+              "OTHER PACKAGES")
+rows = [["", "遊具型パッケージ", "ゲーム型パッケージ"],
+        ["狙い", "遠くから人を集め、大きな集客をつくる", "短時間で足を止め、会話のきっかけをつくる"],
+        ["統一物", "遊具POP・注意書き・待機列サイン・靴置き・マット", "ゲームPOP・記録ボード・景品カゴ"],
+        ["入れ替えるもの", "遊具本体（エアトランポリン等）", "ゲーム機（モグラ叩き・ストップウォッチ・イライラ棒等）"],
+        ["統一レイアウト", "入口→遊具→出口→相談席（一方通行）", "ゲーム台→結果発表→相談席"],
+        ["展開ルール", "身長・人数制限を掲示。安全管理者が常時付く", "1回1分程度。結果を話題に声を掛ける"],
+        ["運営人員（目安）", "安全管理1名", "0〜1名"],
+        ["追加設営（目標）", "＋20分（電源・送風機の確認含む）", "＋5分"],
+        ["合う会場", "大型（広さ・高さ・電源が必要）", "中小・大型"]]
+table(s, rows, 1.0, 3.1, [6.0, 12.9, 12.9], row_h=1.3, size=11)
+box(s, 1.0, 15.2, 31.8, 2.4, fill=PINK,
+    body=["どの型も「基本パッケージ＋型パッケージ」の組み合わせ。反応が弱ければ、当日中に別の型へ入れ替えられます。",
+          "※運営人員・設営時間は目安です（10月30日ご提案のコンテンツ運営条件と整合）"],
+    size=11, bold=True, color=RED, anchor=MSO_ANCHOR.MIDDLE)
+
 
 # ================================================================ 13 規模別比較
 s = new_slide("会場規模別の構成・人数・時間の比較", "どの規模でも基本パッケージが土台。差は「足すもの」だけです",
@@ -744,6 +1151,7 @@ box(s, 1.0, 12.6, 31.8, 3.6, fill=LIGHT, head="数字の扱い", body=[
     "・ケース数は型パッケージ1つの場合。遊具型など大きいものは別送になります"],
     size=11, head_size=13)
 
+
 # ================================================================ 14 会場カルテ
 s = new_slide("企画書・ロケハン資料から「会場カルテ」をつくり、構成を決める",
               "過去資料に眠っている会場情報を整理し、どの規模・どの型パッケージを送るかを事前に決めます", "SYSTEM")
@@ -771,6 +1179,7 @@ text(s, 1.0, 16.2, 31.8, 1.5,
      ["・資料の読み込みと整理はAIで効率化し、最終判断は人が行います。お客様の個人情報はカルテに載せません",
       "・参照する資料の範囲・閲覧権限・AIの利用範囲は、ドコモ様の基準に合わせて事前に取り決めます"], size=10, color=GRAY)
 
+
 # ================================================================ 15 KPI
 s = new_slide("効果の測り方：トライアルで「導入前／導入後」を比べます",
               "数値はトライアルで実測します。現時点で効果を約束するものではありません", "KPI")
@@ -788,6 +1197,7 @@ box(s, 1.0, 12.0, 31.8, 4.2, fill=PINK, head="比べ方", body=[
     "・型パッケージごとに、誘引・参加・着座・成約までを同じ項目で記録し、型同士を比べられるようにします"],
     size=12, head_size=14, head_color=RED)
 
+
 # ================================================================ 16 リスク
 s = new_slide("想定されるリスクと対策", None, "RISK")
 rows = [["リスク", "対策"],
@@ -799,6 +1209,7 @@ rows = [["リスク", "対策"],
         ["段ボール什器の耐久性", "試作は段ボールで検証し、本格導入時は耐久素材への切替を判断"],
         ["社内資料の取り扱い", "参照範囲・閲覧権限・AIの利用範囲をドコモ様の基準で事前に取り決め"]]
 table(s, rows, 1.0, 2.9, [11.0, 20.8], row_h=1.75, size=12)
+
 
 # ================================================================ 17 進め方
 s = new_slide("進め方と次のステップ", "小さく試して、測って、広げる", "SCHEDULE")
