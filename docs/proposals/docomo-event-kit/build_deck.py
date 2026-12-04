@@ -214,12 +214,14 @@ box(s, 0, 0, 0.9, 19.05, fill=RED)
 text(s, 2.2, 2.3, 15, 1.4, ["株式会社NTTドコモ", "チャネル統括部 イベントマネジメント担当 御中"],
      size=12, color=GRAY)
 text(s, 2.2, 5.0, 15, 1.2, "イオンモール向け", size=24, bold=True)
-text(s, 2.2, 6.4, 15, 3.0, ["イベント即展開キット", "のご提案"], size=36, bold=True, color=RED)
-text(s, 2.2, 10.6, 14.5, 2.4,
+text(s, 2.2, 6.3, 15, 4.3, ["イベント即展開キット", "のご提案"], size=36, bold=True, color=RED)
+text(s, 2.2, 10.7, 14.8, 3.2,
      ["基本パッケージ1ケースで、どの会場でも", "15分でイベント感のある売り場をつくる。",
       "中身は型パッケージで、WSにも抽選会にも。"], size=14, spacing=4)
-for i, t in enumerate(["基本パッケージ", "＋コンテンツ型パッケージ", "＋大型セットA/B/C"]):
-    badge(s, 2.2 + i * 4.9, 14.0, t, w=4.6)
+bx = 2.2
+for t, bw in [("基本パッケージ", 3.7), ("＋コンテンツ型パッケージ", 5.7), ("＋大型セットA/B/C", 4.8)]:
+    badge(s, bx, 14.3, t, w=bw)
+    bx += bw + 0.25
 text(s, 2.2, 16.5, 14, 0.8, "株式会社DreamCreation｜2026年12月", size=12, color=GRAY)
 box(s, 29.9, 17.9, 3.6, 0.7, fill=WHITE, body="イメージ（AI生成）", size=8, color=GRAY,
     align=PP_ALIGN.CENTER, anchor=MSO_ANCHOR.MIDDLE)
