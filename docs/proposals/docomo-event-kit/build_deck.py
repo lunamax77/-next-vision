@@ -239,8 +239,8 @@ box(s, 20.0, 3.0, 12.8, 1.0, fill=DARK, body="大型（1F広場・150㎡〜）",
     align=PP_ALIGN.CENTER, anchor=MSO_ANCHOR.MIDDLE)
 rows_def = [("汎用\nパッケージ", "どんなイベントにも", [("basic.jpg", "基本パッケージ", "1ケース／2名・15分／クロス／タペストリー／のぼり／POP什器"),
                                                ("large.jpg", "大型パッケージ", "基本パッケージ＋／A ビッグバナー／B 入口アーチ／C 足あと誘導")]),
-            ("WS専用\nパッケージ", "ぷにラボ・スノードーム", [("puni.jpg", "WS基本パッケージ", "基本パッケージ＋／作業台6席／見本棚・WS用POP／材料キットだけ入替"),
-                                                    ("ws_large.jpg", "WS大型パッケージ", "大型パッケージ＋／WS島2つ（24席）／フォトスポット／保護者待ち")])]
+            ("WS専用\nパッケージ", "ぷにラボ・スノードーム", [("sq_booth.jpg", "WS基本パッケージ", "基本パッケージ＋／作業台6席／見本棚・WS用POP／材料キットだけ入替"),
+                                                    ("sq_large.jpg", "WS大型パッケージ", "大型パッケージ＋／WS島2つ（24席）／フォトスポット／保護者待ち")])]
 for r, (lab, sub, cells) in enumerate(rows_def):
     y = 4.3 + r * 6.75
     box(s, 1.0, y, 5.3, 6.4, fill=RED if r == 0 else DARKRED, head=lab, body=sub, size=10,
@@ -741,8 +741,8 @@ text(s, 1.0, 15.6, 31.8, 2.0,
 # ================================================================ WS専用パッケージ（2軸）
 s = new_slide("ワークショップ専用パッケージ：WS基本／WS大型の2軸",
               "ぷにラボ・スノードームなどのWSは、規模に合わせて2つのパッケージから選びます", "WORKSHOP PACKAGE")
-picture(s, "puni.jpg", 1.0, 3.1, w=15.4)
-picture(s, "ws_large.jpg", 17.4, 3.1, w=15.4)
+picture(s, "sq_booth.jpg", 1.0, 3.1, w=15.4)
+picture(s, "sq_large.jpg", 17.4, 3.1, w=15.4)
 box(s, 1.0, 13.45, 15.4, 1.0, fill=RED, body="WS基本パッケージ（中小規模）", size=14, color=WHITE, bold=True,
     align=PP_ALIGN.CENTER, anchor=MSO_ANCHOR.MIDDLE)
 box(s, 17.4, 13.45, 15.4, 1.0, fill=DARKRED, body="WS大型パッケージ（1F広場）", size=14, color=WHITE, bold=True,
@@ -828,55 +828,71 @@ for i, (v, l) in enumerate(kp):
     text(s, x, 16.3, 7.6, 0.9, l, size=11, bold=True, color=WHITE if i == 0 else DARK, align=PP_ALIGN.CENTER)
 
 
-# ================================================================ 展開ラフ：WS基本パッケージ
-s = new_slide("展開ラフ案③：WS基本パッケージ（中小規模）",
-              "W6m×D4mの区画を想定。受付→待機→作業台→見本・撮影→相談席の流れを区画内で完結させます", "ROUGH PLAN｜WS BASIC")
-x0, y0, sc = 1.6, 4.0, 2.55
+# ================================================================ 展開ラフ：ぷにラボWS基本
+PPINK = RGBColor(0xF9, 0xC9, 0xD6)
+MINT = RGBColor(0xBD, 0xEB, 0xD9)
+LAV = RGBColor(0xD9, 0xCC, 0xF2)
+LEMON = RGBColor(0xFF, 0xF0, 0xA8)
+
+
+def paw(slide, x, y, sz, color=RED, body=None, size=9, tcolor=WHITE):
+    """肉球アイコン（幅・高さ sz cm）。body は大きい肉球の上に載せる文字."""
+    for tx, ty in [(0.02, 0.24), (0.25, 0.03), (0.49, 0.03), (0.72, 0.24)]:
+        box(slide, x + tx * sz, y + ty * sz, 0.26 * sz, 0.32 * sz, fill=color, shape=MSO_SHAPE.OVAL)
+    box(slide, x + 0.14 * sz, y + 0.44 * sz, 0.72 * sz, 0.54 * sz, fill=color, shape=MSO_SHAPE.OVAL)
+    if body:
+        t = box(slide, x, y + 0.44 * sz, sz, 0.54 * sz, fill=None, body=body, size=size, color=tcolor, bold=True,
+                align=PP_ALIGN.CENTER, anchor=MSO_ANCHOR.MIDDLE)
+        tf = t.text_frame
+        tf.margin_left = tf.margin_right = tf.margin_top = tf.margin_bottom = 0
+
+
+s = new_slide("展開ラフ案③：ぷにラボWS基本（スクイーズづくり・中小規模）",
+              "W6m×D4m。受付→色えらび→型はがし→パウダー→袋詰め→相談席と、左から右へ流れる配置です",
+              "ROUGH PLAN｜PUNI LAB BASIC")
+x0, y0, sc = 1.4, 4.0, 2.5
 plan_area(s, x0, y0, sc, 6.0, 4.0)
-item(s, x0, y0, sc, 0.6, 0.15, 0.9, 0.18, fill=DARK)
-item(s, x0, y0, sc, 2.6, 0.15, 0.9, 0.18, fill=DARK)
-item(s, x0, y0, sc, 0.05, 0.1, 0.3, 0.3, fill=RED, shape=MSO_SHAPE.OVAL)
-item(s, x0, y0, sc, 5.65, 0.1, 0.3, 0.3, fill=RED, shape=MSO_SHAPE.OVAL)
-item(s, x0, y0, sc, 1.8, 0.55, 1.4, 0.4, "見本棚", fill=DARKRED, size=7)
-item(s, x0, y0, sc, 1.0, 1.4, 3.6, 0.9, "作業台（6席）", fill=RED, size=8)
-for k in range(3):
-    item(s, x0, y0, sc, 1.3 + k * 1.2, 2.4, 0.35, 0.35, fill=GRAY, shape=MSO_SHAPE.OVAL)
-item(s, x0, y0, sc, 1.0, 2.95, 3.6, 0.45, "保護者の待ち位置", fill=PINK, color=RED, size=7)
-item(s, x0, y0, sc, 0.1, 2.0, 0.8, 1.6, "待機", fill=LIGHT, color=GRAY, line=MID, size=7)
-item(s, x0, y0, sc, 0.1, 3.65, 1.5, 0.3, "受付", fill=WHITE, color=RED, line=RED, size=7)
-item(s, x0, y0, sc, 4.8, 1.2, 1.1, 2.4, "相談席", fill=DARK, size=7)
-for (n, mx, my) in [(1, 1.6, 3.6), (2, 0.15, 1.75), (3, 1.0, 1.15), (4, 1.8, 0.95), (5, 4.85, 0.95)]:
+item(s, x0, y0, sc, 0.35, 0.1, 0.9, 0.18, fill=DARK)
+item(s, x0, y0, sc, 4.75, 0.1, 0.9, 0.18, fill=DARK)
+item(s, x0, y0, sc, 1.9, 0.15, 2.2, 0.55, "見本棚・ジャンボ肉球", fill=DARKRED, size=7)
+item(s, x0, y0, sc, 0.15, 0.95, 0.75, 1.9, "色\nえらび", fill=PPINK, color=RED, size=7)
+item(s, x0, y0, sc, 1.3, 1.05, 3.0, 0.85, "型はがし作業台（6席）", fill=RED, size=8)
+for k in range(6):
+    item(s, x0, y0, sc, 1.42 + k * 0.48, 2.0, 0.3, 0.3, fill=PPINK, shape=MSO_SHAPE.OVAL, line=RED)
+item(s, x0, y0, sc, 1.3, 2.5, 3.0, 0.45, "保護者の待ち位置", fill=PINK, color=RED, size=7)
+item(s, x0, y0, sc, 4.55, 0.95, 0.95, 0.7, "パウダー", fill=WHITE, color=RED, line=RED, size=7)
+item(s, x0, y0, sc, 4.55, 1.75, 0.95, 0.7, "袋詰め", fill=WHITE, color=RED, line=RED, size=7)
+item(s, x0, y0, sc, 4.4, 2.75, 1.5, 1.05, "相談席", fill=DARK, size=8)
+item(s, x0, y0, sc, 0.15, 3.1, 2.3, 0.75, "受付・待機列", fill=LIGHT, color=GRAY, line=MID, size=7)
+for (n, mx, my) in [(1, 2.5, 3.2), (2, 0.95, 0.95), (3, 1.05, 1.1), (4, 5.55, 0.95), (5, 5.55, 1.75), (6, 4.15, 2.8),
+                    (7, 1.65, 0.15)]:
     num(s, x0 + mx * sc, y0 + my * sc, n, 0.5)
-legend_list(s, 18.0, 3.6, 14.8, [
-    (1, "受付：体験前に簡易アンケートで困りごとをうかがう"),
-    (2, "待機：列は区画内。待ち時間に料金相談POPを案内"),
-    (3, "作業台6席：子どもが作る間、保護者は後ろで待つ"),
-    (4, "見本棚：完成見本で興味を引き、完成品を撮影"),
-    (5, "相談席：相談意向のある方を着座・提案へ"),
-], size=10, row=0.85)
-rows = [["項目", "目安"], ["区画", "W6m×D4m（約24㎡）"], ["人数", "WS1〜2名＋販売スタッフ"],
-        ["設営", "2名・25分（目標）"], ["参加の目安", "1回15分×6席＝1時間に最大24名"]]
-table(s, rows, 18.0, 8.4, [4.4, 10.4], row_h=0.85, size=10)
-box(s, 18.0, 13.0, 14.8, 4.6, fill=PINK, head="型として決めておくルール", body=[
-    "・体験の前に話をうかがう（A型）",
-    "・待機列・保護者の待ち位置はすべてリースライン内",
-    "・満席時は「次は○分後」札で案内",
-    "・朝礼でトーク・役割・注意事項を読み合わせ"], size=10, head_size=12, head_color=RED, spacing=2)
-text(s, 1.6, 15.9, 15.5, 1.6, ["使う品目：基本パッケージ（タペストリー・のぼり・クロス・サイン）",
-                              "＋WSセット（作業台マット・見本棚・WS用POP・材料キット）"], size=9, color=GRAY)
+box(s, 1.4, 15.0, 15.0, 2.6, fill=LIGHT, body=[
+    "区画：W6m×D4m（約24㎡）／運営：WS1〜2名＋販売スタッフ",
+    "設営：2名・25分（目標）／参加：1回15分×6席＝1時間に最大24名",
+    "使う品目：基本パッケージ＋ぷにラボセット（作業台マット・色カップ・型・パウダー台・袋）"], size=9, spacing=2)
+picture(s, "sq_sketch.jpg", 17.4, 3.1, w=15.4)
+text(s, 17.4, 13.45, 15.4, 0.6, "通路から見たラフパース", size=10, bold=True, color=RED)
+legend_list(s, 17.4, 14.15, 7.6, [(1, "受付・アンケート"), (2, "色えらび（4色）"), (3, "型はがし作業台 6席"),
+                                 (4, "パウダー台")], size=9, row=0.85)
+legend_list(s, 25.2, 14.15, 7.6, [(5, "袋詰め・お持ち帰り"), (6, "相談席（体験中に保護者へ）"),
+                                 (7, "見本棚・ジャンボ肉球")], size=9, row=0.85)
 
 
-# ================================================================ 展開ラフ：WS大型パッケージ
-s = new_slide("展開ラフ案④：WS大型パッケージ（1F広場）",
-              "W12m×D12m。ぷにラボ島とスノードーム島の2島（計24席）を、大型パッケージの導線の中に置きます", "ROUGH PLAN｜WS LARGE")
+# ================================================================ 展開ラフ：ぷにラボWS大型
+s = new_slide("展開ラフ案④：ぷにラボWS大型（1F広場）",
+              "W12m×D12m。肉球の足あとで通路から誘導し、2つの作業島（計24席）とジャンボ肉球フォトスポットで集客します",
+              "ROUGH PLAN｜PUNI LAB LARGE")
 x0, y0, sc = 2.7, 3.6, 1.05
 plan_area(s, x0, y0, sc, 12, 12, aisle="メイン通路側")
 item(s, x0, y0, sc, 3.0, 0.1, 6.0, 0.6, "A ビッグバナー", fill=DARK, size=7)
-item(s, x0, y0, sc, 4.0, 0.8, 4.0, 1.6, "フォトスポット", fill=PINK, color=RED, size=7)
-item(s, x0, y0, sc, 2.4, 3.2, 3.4, 3.0, "ぷにラボ島\n12席", fill=RED, size=8)
-item(s, x0, y0, sc, 6.4, 3.2, 3.4, 3.0, "スノードーム島\n12席", fill=DARKRED, size=8)
-item(s, x0, y0, sc, 2.4, 6.4, 7.4, 0.8, "保護者の待ち位置・見本棚", fill=PINK, color=RED, size=7)
-item(s, x0, y0, sc, 0.3, 3.2, 1.6, 7.0, "待機列", fill=LIGHT, color=GRAY, line=MID, size=7)
+item(s, x0, y0, sc, 4.0, 0.9, 4.0, 1.8, "ジャンボ肉球\nフォトスポット", fill=PPINK, color=RED, size=7)
+item(s, x0, y0, sc, 2.0, 3.2, 1.35, 3.9, "色\nえらび", fill=PPINK, color=RED, size=7)
+item(s, x0, y0, sc, 3.55, 3.2, 2.75, 3.0, "作業島A\n12席", fill=RED, size=8)
+item(s, x0, y0, sc, 6.5, 3.2, 2.75, 3.0, "作業島B\n12席", fill=RED, size=8)
+item(s, x0, y0, sc, 9.45, 3.2, 1.6, 3.9, "パウダー\n袋詰め", fill=WHITE, color=RED, line=RED, size=7)
+item(s, x0, y0, sc, 3.6, 6.4, 5.8, 0.7, "保護者の待ち位置", fill=PINK, color=RED, size=7)
+item(s, x0, y0, sc, 0.3, 3.2, 1.5, 7.0, "待機列", fill=LIGHT, color=GRAY, line=MID, size=7)
 item(s, x0, y0, sc, 9.6, 8.0, 2.2, 3.2, "相談席\n×4", fill=DARK, size=8)
 item(s, x0, y0, sc, 0.4, 10.9, 2.2, 0.9, "B アーチ", fill=RED, size=7, shape=MSO_SHAPE.ROUNDED_RECTANGLE)
 item(s, x0, y0, sc, 2.9, 10.5, 2.8, 1.0, "受付・アンケート", fill=WHITE, color=RED, line=RED, size=7)
@@ -884,12 +900,14 @@ item(s, x0, y0, sc, 7.2, 10.9, 1.8, 0.9, "出口", fill=GRAY, size=7)
 for mx in (0.1, 11.6):
     for my in (0.2, 3.5, 7.0):
         item(s, x0, y0, sc, mx, my, 0.3, 0.3, fill=RED, shape=MSO_SHAPE.OVAL)
-feet(s, x0 - 1.9, y0 + 12 * sc + 0.2, 5, 0.45, -0.42)
-text(s, x0 - 2.1, y0 + 12 * sc - 4.4, 2.0, 2.0, ["C", "足あと", "誘導"], size=8, bold=True, color=RED)
-picture(s, "ws_large.jpg", 17.4, 3.1, w=15.4)
-rows = [["項目", "目安"], ["区画", "W12m×D12m（約144㎡）"], ["席数", "2島×12席＝24席"],
-        ["人数", "WS3〜4名＋販売スタッフ"], ["設営", "4名・60分（目標）"], ["参加の目安", "1時間に最大96名（1回15分）"]]
-table(s, rows, 17.4, 13.6, [4.4, 11.0], row_h=0.66, size=9)
+for k in range(4):
+    paw(s, x0 - 2.3 + k * 0.55, y0 + 12 * sc + 0.15 - k * 0.55, 0.5, color=RED if k % 2 == 0 else DARKRED)
+text(s, x0 - 2.5, y0 + 12 * sc - 4.6, 2.2, 2.2, ["C", "肉球の", "足あと"], size=8, bold=True, color=RED)
+picture(s, "sq_large.jpg", 17.4, 3.1, w=15.4)
+rows = [["項目", "目安"], ["区画", "W12m×D12m（約144㎡）"], ["席数", "作業島2つ×12席＝24席"],
+        ["人数", "WS3〜4名＋販売スタッフ"], ["設営", "4名・60分（目標）"], ["参加の目安", "1時間に最大96名（1回15分）"],
+        ["他のWS", "島ごとにスノードーム等へ入替可"]]
+table(s, rows, 17.4, 13.55, [4.4, 11.0], row_h=0.6, size=9)
 
 
 # ================================================================ POPデザイン①：汎用
@@ -966,88 +984,153 @@ box(s, 1.0, 15.2, 31.8, 2.4, fill=LIGHT, head="デザインの統一ルール（
     size=10, head_size=12)
 
 
-# ================================================================ POPデザイン②：WS専用
-s = new_slide("POPデザイン案②：ワークショップ専用（ぷにラボ・スノードーム）",
-              "WS用POPは全WS共通の型。写真とタイトルだけ差し替えれば、どのワークショップにも使えます", "POP DESIGN｜WORKSHOP")
-# A型看板（B1縦）ぷにラボ
-for k, (img, title, sub, tm) in enumerate([("puni.jpg", "ぷにラボ", "ぷにぷにスクイーズをつくろう！", "約15分"),
-                                            ("snowdome.jpg", "スノードーム", "キラキラの雪景色をつくろう！", "15〜20分")]):
-    ax, ay, aw, ah = 1.2 + k * 7.6, 3.2, 6.8, 9.6
-    box(s, ax, ay, aw, ah, fill=WHITE, line=MID, lw=0.75)
-    box(s, ax, ay, aw, 1.4, fill=RED)
-    text(s, ax, ay + 0.25, aw, 1.0, "親子でつくろう！", size=13, bold=True, color=WHITE, align=PP_ALIGN.CENTER)
-    pic = s.shapes.add_picture(IMG + img, cm(ax + 0.3), cm(ay + 1.7), width=cm(aw - 0.6))
-    text(s, ax + 0.2, ay + 6.15, aw - 0.4, 1.1, title, size=20, bold=True, color=RED, align=PP_ALIGN.CENTER)
-    text(s, ax + 0.2, ay + 7.25, aw - 0.4, 0.7, sub, size=9, bold=True, color=DARK, align=PP_ALIGN.CENTER)
-    box(s, ax + 0.4, ay + 8.15, 2.9, 0.9, fill=PINK, body=f"所要 {tm}", size=8, color=RED, bold=True,
-        align=PP_ALIGN.CENTER, anchor=MSO_ANCHOR.MIDDLE)
-    box(s, ax + 3.5, ay + 8.15, 2.9, 0.9, fill=PINK, body="持ち帰りOK", size=8, color=RED, bold=True,
-        align=PP_ALIGN.CENTER, anchor=MSO_ANCHOR.MIDDLE)
-    logo(s, ax + aw - 1.6, ay + 0.3, 1.3, 0.75, light=True)
-    caption(s, ax, 13.0, aw, f"A型看板（{title}）", "B1縦・写真とタイトルだけ差し替え")
-# 作業台の手順POP（A4横）
-text(s, 16.6, 3.2, 16.2, 0.6, "作業台の手順POP（A4横・各席に設置）", size=11, bold=True, color=RED)
-box(s, 16.6, 3.9, 16.2, 4.2, fill=WHITE, line=MID, lw=0.75)
-box(s, 16.6, 3.9, 16.2, 0.9, fill=RED, body="ぷにラボのつくりかた", size=12, color=WHITE, bold=True,
+# ================================================================ POPデザイン②：ぷにラボ 看板・案内
+s = new_slide("POPデザイン案②：ぷにラボ（スクイーズ）— 看板・案内",
+              "パステルの肉球モチーフで「ぷにぷに感」を出し、ドコモレッドで全体を引き締めます", "POP DESIGN｜PUNI LAB")
+# A型看板（B1）
+ax, ay, aw, ah = 1.2, 3.2, 6.6, 9.3
+box(s, ax, ay, aw, ah, fill=WHITE, line=MID, lw=0.75)
+box(s, ax, ay, aw, 1.3, fill=PPINK)
+text(s, ax + 0.2, ay + 0.3, aw - 2.0, 0.8, "親子でつくろう！", size=12, bold=True, color=RED)
+logo(s, ax + aw - 1.6, ay + 0.3, 1.3, 0.7)
+text(s, ax, ay + 1.4, aw, 1.3, "ぷにラボ", size=26, bold=True, color=RED, align=PP_ALIGN.CENTER)
+text(s, ax, ay + 2.65, aw, 0.6, "ぷにぷにスクイーズをつくろう！", size=9, bold=True, color=DARK, align=PP_ALIGN.CENTER)
+s.shapes.add_picture(IMG + "sq_items.jpg", cm(ax + 0.6), cm(ay + 3.35), width=cm(aw - 1.2))
+for i, (t, f) in enumerate([("約15分", PPINK), ("持ち帰り", MINT), ("○歳〜", LAV)]):
+    box(s, ax + 0.3 + i * 2.05, ay + 7.2, 1.9, 0.8, fill=f, body=t, size=8, color=RED, bold=True,
+        align=PP_ALIGN.CENTER, anchor=MSO_ANCHOR.MIDDLE, shape=MSO_SHAPE.ROUNDED_RECTANGLE)
+box(s, ax, ay + 8.3, aw, 1.0, fill=RED, body="参加条件はイベントごとに記入", size=8, color=WHITE, bold=True,
     align=PP_ALIGN.CENTER, anchor=MSO_ANCHOR.MIDDLE)
-for i, t in enumerate(["色をえらぶ", "かたから\nはがす", "パウダーを\nつける", "ふくろに\nいれる"]):
-    x = 17.0 + i * 3.95
-    box(s, x, 5.1, 1.0, 1.0, fill=RED, shape=MSO_SHAPE.OVAL, body=str(i + 1), size=12, color=WHITE, bold=True,
-        align=PP_ALIGN.CENTER, anchor=MSO_ANCHOR.MIDDLE)
-    text(s, x + 1.1, 5.05, 2.7, 1.6, t.split("\n"), size=10, bold=True)
-    if i < 3:
-        arrow(s, x + 3.35, 5.35, 0.45, 0.5)
-text(s, 16.8, 7.1, 15.8, 0.8, "わからないことは スタッフに 聞いてね！", size=9, color=GRAY, align=PP_ALIGN.CENTER)
-# 満席札・受付POP
-text(s, 16.6, 8.6, 16.2, 0.6, "受付・満席札・相談誘導", size=11, bold=True, color=RED)
-box(s, 16.6, 9.3, 5.0, 3.6, fill=RED, body=["ただいま満席", "次の回は", "○○:○○〜"], size=11, color=WHITE,
+caption(s, ax, 12.7, aw, "A型看板", "B1縦／区画の入口に1台")
+# タペストリー（WS用）
+tx, ty, tw, th = 8.4, 3.2, 4.4, 9.3
+box(s, tx, ty, tw, th, fill=PPINK)
+logo(s, tx + 1.2, ty + 0.4, 2.0, 0.7)
+text(s, tx, ty + 1.3, tw, 1.8, ["スクイーズ", "づくり"], size=14, bold=True, color=RED, align=PP_ALIGN.CENTER)
+paw(s, tx + 0.9, ty + 3.3, 2.6, color=WHITE)
+for (px_, py_, c) in [(0.3, 6.1, MINT), (3.2, 2.9, LAV), (3.3, 6.0, LEMON)]:
+    paw(s, tx + px_, ty + py_, 0.8, color=c)
+box(s, tx, ty + 7.0, tw, 2.3, fill=RED, body="開催中", size=20, color=WHITE, bold=True, align=PP_ALIGN.CENTER,
+    anchor=MSO_ANCHOR.MIDDLE)
+caption(s, tx - 0.3, 12.7, tw + 0.6, "タペストリー（WS用）", "W900×H2000mm／背面に2本")
+# 色えらびPOP
+cx, cy, cw, ch = 13.6, 3.2, 9.2, 4.9
+box(s, cx, cy, cw, ch, fill=WHITE, line=MID, lw=0.75)
+box(s, cx, cy, cw, 1.0, fill=RED, body="① すきな色をえらんでね", size=12, color=WHITE, bold=True,
+    align=PP_ALIGN.CENTER, anchor=MSO_ANCHOR.MIDDLE)
+for i, (t, c) in enumerate([("ピンク", PPINK), ("ミント", MINT), ("ラベンダー", LAV), ("レモン", LEMON)]):
+    paw(s, cx + 0.45 + i * 2.2, cy + 1.3, 1.8, color=c)
+    text(s, cx + 0.15 + i * 2.2, cy + 3.25, 2.4, 0.6, t, size=9, bold=True, color=DARK, align=PP_ALIGN.CENTER)
+text(s, cx, cy + 3.95, cw, 0.6, "まぜてもかわいいよ！", size=8, color=GRAY, align=PP_ALIGN.CENTER)
+caption(s, cx, 8.25, cw, "色えらびPOP", "A4横／色カウンターに設置")
+# 手順POP
+sx, sy, sw, sh_ = 23.4, 3.2, 9.4, 4.9
+box(s, sx, sy, sw, sh_, fill=WHITE, line=MID, lw=0.75)
+box(s, sx, sy, sw, 1.0, fill=RED, body="ぷにラボのつくりかた", size=12, color=WHITE, bold=True,
+    align=PP_ALIGN.CENTER, anchor=MSO_ANCHOR.MIDDLE)
+for i, (t, c) in enumerate([("色を\nえらぶ", PPINK), ("型から\nはがす", MINT), ("パウダーを\nつける", LAV),
+                            ("ふくろに\nいれる", LEMON)]):
+    paw(s, sx + 0.5 + i * 2.25, sy + 1.25, 1.7, color=c, body=str(i + 1), size=11, tcolor=RED)
+    text(s, sx + 0.1 + i * 2.25, sy + 3.0, 2.5, 1.4, t.split("\n"), size=8, bold=True, align=PP_ALIGN.CENTER)
+caption(s, sx, 8.25, sw, "手順POP", "A4横／作業台の各席に設置")
+# 待機まわり
+paw(s, 13.8, 9.4, 3.2, color=RED, body=["最後尾", "こちら"], size=10)
+for k in range(5):
+    paw(s, 17.6 + k * 1.05, 11.6 - k * 0.45, 0.8, color=[PPINK, MINT, LAV, LEMON, PPINK][k])
+box(s, 23.4, 9.6, 9.4, 2.6, fill=PINK, body=["保護者の方は", "こちらでお待ちください"], size=12, color=RED,
+    bold=True, align=PP_ALIGN.CENTER, anchor=MSO_ANCHOR.MIDDLE, shape=MSO_SHAPE.ROUNDED_RECTANGLE)
+caption(s, 13.6, 12.7, 9.2, "床サイン（肉球型）・足あと", "最後尾 約W450mm／足あと 約W150mm")
+caption(s, 23.4, 12.7, 9.4, "保護者待ちサイン", "A3横／作業台の後ろ")
+box(s, 1.0, 14.3, 31.8, 3.3, fill=LIGHT, head="ぷにラボPOPのデザインルール（案）", body=[
+    "・色：ドコモレッド＋スクイーズと同じパステル4色（ピンク・ミント・ラベンダー・レモン）／モチーフ：肉球・ハート",
+    "・写真：実際のスクイーズ見本を使用（ここでの写真はAI生成イメージ）／対象年齢・参加条件は空欄に記入",
+    "・スノードームなど他のWSは、色・モチーフ・写真を差し替えるだけで同じレイアウトを使います"], size=10, head_size=12)
+
+
+# ================================================================ POPデザイン③：ぷにラボ 作業台・特典
+s = new_slide("POPデザイン案③：ぷにラボ — 作業台・特典・お持ち帰り",
+              "作業台まわりと持ち帰りのPOPで、体験の満足度を上げ、保護者との会話のきっかけをつくります", "POP DESIGN｜PUNI LAB")
+# パウダー台POP
+for k, (hd, l1, l2, c) in enumerate([("④ パウダーをつけよう", "ベタベタしないように", "まんべんなくポンポン", LAV),
+                                     ("⑤ ふくろに入れて完成！", "おなまえシールを", "はってね", LEMON)]):
+    px_ = 1.2 + k * 7.9
+    box(s, px_, 3.2, 7.4, 4.2, fill=WHITE, line=MID, lw=0.75)
+    box(s, px_, 3.2, 7.4, 1.0, fill=c, body=hd, size=11, color=RED, bold=True, align=PP_ALIGN.CENTER,
+        anchor=MSO_ANCHOR.MIDDLE)
+    paw(s, px_ + 0.4, 4.6, 2.0, color=c)
+    text(s, px_ + 2.6, 4.7, 4.6, 1.6, [l1, l2], size=10, bold=True)
+    text(s, px_ + 2.6, 6.4, 4.6, 0.7, "※ お口に入れないでね" if k == 0 else "※ 袋はお持ち帰りください", size=8,
+         color=GRAY)
+caption(s, 1.2, 7.6, 7.4, "パウダー台POP", "A5横／パウダー台")
+caption(s, 9.1, 7.6, 7.4, "袋詰めPOP", "A5横／袋詰め台")
+# 袋ステッカー
+box(s, 17.2, 3.2, 4.2, 4.2, fill=PPINK, shape=MSO_SHAPE.OVAL)
+paw(s, 18.4, 3.6, 1.8, color=WHITE)
+text(s, 17.2, 5.45, 4.2, 1.4, ["ぷにラボで", "つくったよ！"], size=9, bold=True, color=RED, align=PP_ALIGN.CENTER)
+caption(s, 16.6, 7.6, 5.4, "袋ステッカー", "φ60mm／持ち帰り袋に貼付")
+# 満席札（肉球型）
+paw(s, 23.2, 2.9, 4.6, color=RED, body=["ただいま満席", "次の回", "○○:○○〜"], size=9)
+caption(s, 22.6, 7.6, 5.8, "満席札（肉球型）", "時間を書き込める仕様")
+box(s, 29.2, 3.2, 3.6, 4.2, fill=WHITE, line=RED, lw=2, body=["次回の", "イベントは", "○月○日"], size=10, color=RED,
     bold=True, align=PP_ALIGN.CENTER, anchor=MSO_ANCHOR.MIDDLE)
-box(s, 22.2, 9.3, 5.0, 3.6, fill=WHITE, line=RED, body=["受付はこちら", "かんたんな", "アンケートに", "ご協力ください"],
-    size=10, color=RED, bold=True, align=PP_ALIGN.CENTER, anchor=MSO_ANCHOR.MIDDLE, lw=2)
-box(s, 27.8, 9.3, 5.0, 3.6, fill=PINK, body=["お子さまの", "体験中に", "スマホのご相談も", "どうぞ"], size=10,
-    color=RED, bold=True, align=PP_ALIGN.CENTER, anchor=MSO_ANCHOR.MIDDLE)
-caption(s, 16.6, 13.0, 16.2, "卓上・スタンド用", "A4縦／満席札は時間を書き込める仕様")
-box(s, 1.0, 14.6, 31.8, 3.0, fill=LIGHT, head="WS用POPの統一ルール（案）", body=[
-    "・どのWSも「親子でつくろう！」の見出し、写真、タイトル、所要時間・持ち帰りの表示位置を同じにする",
-    "・参加条件・対象年齢・景品の有無はイベントごとに設定し、空欄に記入（景品は景品表示法とドコモ様ルールに沿う）",
-    "・画像はイメージ（AI生成）。実際のPOPには実施キットの写真を使います"], size=10, head_size=12)
-
-
-# ================================================================ POPデザイン③：大型
-s = new_slide("POPデザイン案③：大型パッケージ（ビッグバナー・入口・誘導）",
-              "遠くから見つけてもらうための大判POP。ビッグバナーはフォトスポットの背景も兼ねます", "POP DESIGN｜LARGE")
-# ビッグバナー（2:1）
-bx, by, bw, bh = 1.2, 3.4, 20.0, 8.0
-box(s, bx, by, bw, bh, fill=WHITE, line=MID, lw=0.75)
-wv = s.shapes.add_shape(MSO_SHAPE.WAVE, cm(bx), cm(by + 4.2), cm(bw), cm(2.2))
-wv.fill.solid(); wv.fill.fore_color.rgb = RED; wv.line.fill.background(); wv.shadow.inherit = False
-box(s, bx, by + 5.6, bw, bh - 5.6, fill=RED)
-logo(s, bx + 0.8, by + 0.6, 3.0, 1.1)
-text(s, bx + 0.8, by + 1.9, bw - 1.6, 1.6, "親子でワークショップ", size=26, bold=True, color=DARK)
-text(s, bx + 0.8, by + 3.4, bw - 1.6, 1.0, "つくって、あそんで、相談できる。", size=14, bold=True, color=RED)
-text(s, bx + 0.8, by + 6.1, 12, 1.0, "ドコモ ファミリーフェア（仮）", size=14, bold=True, color=WHITE)
-box(s, bx + 14.5, by + 0.6, 4.8, 3.4, fill=PINK, body=["ここで", "記念撮影", "OK！"], size=12, color=RED, bold=True,
+caption(s, 28.8, 7.6, 4.4, "次回告知カード", "名刺大／袋に同封")
+# 特典POP
+box(s, 1.2, 8.9, 15.4, 4.5, fill=WHITE, line=MID, lw=0.75)
+s.shapes.add_picture(IMG + "sq_items.jpg", cm(1.4), cm(9.1), height=cm(4.1))
+box(s, 7.9, 9.2, 4.2, 0.8, fill=RED, body="特典", size=10, color=WHITE, bold=True, align=PP_ALIGN.CENTER,
+    anchor=MSO_ANCHOR.MIDDLE, shape=MSO_SHAPE.ROUNDED_RECTANGLE)
+text(s, 7.8, 10.05, 8.6, 1.9, ["ジャンボ肉球", "スクイーズ"], size=14, bold=True, color=RED)
+text(s, 7.8, 11.85, 8.6, 1.4, ["※特典の内容・条件はイベントごとに設定し、", "ドコモ様ルール・景品表示法に沿って表示"], size=7,
+     color=GRAY)
+caption(s, 1.2, 13.55, 15.4, "特典POP", "A4横／受付・見本棚")
+# 相談誘導POP
+box(s, 17.2, 8.9, 15.6, 4.5, fill=PPINK)
+for (px_, py_, c) in [(17.5, 9.2, WHITE), (31.2, 9.3, MINT), (31.4, 11.9, LAV)]:
+    paw(s, px_, py_, 1.1, color=c)
+text(s, 18.8, 9.3, 12.4, 1.0, "お子さまが つくっている間に", size=13, bold=True, color=DARK, align=PP_ALIGN.CENTER)
+text(s, 18.8, 10.4, 12.4, 1.0, "スマホ・料金のご相談 どうぞ", size=15, bold=True, color=RED, align=PP_ALIGN.CENTER)
+box(s, 21.5, 11.8, 7.0, 0.9, fill=RED, body="相談席はこちら →", size=10, color=WHITE, bold=True,
     align=PP_ALIGN.CENTER, anchor=MSO_ANCHOR.MIDDLE, shape=MSO_SHAPE.ROUNDED_RECTANGLE)
-caption(s, bx, 11.6, bw, "A ビッグバナー（スクリーン）", "W6000×H2250mm想定・フレーム共通、スクリーンだけ季節で差し替え")
-# 入口アーチ表示・出口サイン
-text(s, 22.2, 3.3, 10.6, 0.6, "B 入口・出口の表示", size=11, bold=True, color=RED)
-box(s, 22.2, 4.0, 5.0, 2.4, fill=RED, body=["入口", "ENTRANCE"], size=14, color=WHITE, bold=True,
+caption(s, 17.2, 13.55, 15.6, "相談誘導POP", "A3横／保護者の待ち位置・作業台の後ろ")
+box(s, 1.0, 15.0, 31.8, 2.6, fill=LIGHT, head="POPの役割", body=[
+    "作業台POPで「スタッフが説明しなくても進む」体験にし、空いたスタッフが保護者の相談に回る。",
+    "袋ステッカー・次回告知カードで、持ち帰った後もイベントとドコモを思い出してもらう。"], size=10, head_size=12)
+
+
+# ================================================================ POPデザイン④：ぷにラボ大型
+s = new_slide("POPデザイン案④：ぷにラボ大型（ビッグバナー・入口・肉球誘導）",
+              "ビッグバナーはジャンボ肉球と並ぶフォトスポット。床の足あとも肉球にして、誘導そのものを楽しくします",
+              "POP DESIGN｜PUNI LAB LARGE")
+bx, by, bw, bh = 1.2, 3.3, 20.0, 8.0
+box(s, bx, by, bw, bh, fill=WHITE, line=MID, lw=0.75)
+wv = s.shapes.add_shape(MSO_SHAPE.WAVE, cm(bx), cm(by + 4.6), cm(bw), cm(2.0))
+wv.fill.solid(); wv.fill.fore_color.rgb = RED; wv.line.fill.background(); wv.shadow.inherit = False
+box(s, bx, by + 5.9, bw, bh - 5.9, fill=RED)
+logo(s, bx + 0.7, by + 0.5, 2.6, 0.9)
+text(s, bx + 0.7, by + 1.5, 11, 1.6, "ぷにラボ", size=30, bold=True, color=RED)
+text(s, bx + 0.7, by + 3.0, 11, 0.9, "ぷにぷにスクイーズ工房", size=15, bold=True, color=DARK)
+text(s, bx + 0.7, by + 3.9, 11, 0.7, "親子でつくって、あそんで、相談できる。", size=10, bold=True, color=RED)
+s.shapes.add_picture(IMG + "sq_items.jpg", cm(bx + 12.0), cm(by + 0.4), height=cm(4.6))
+for (px_, py_, c) in [(0.8, 6.3, PPINK), (5.0, 6.6, WHITE), (16.5, 6.4, LAV), (18.4, 6.7, MINT)]:
+    paw(s, bx + px_, by + py_, 0.9, color=c)
+text(s, bx + 6.4, by + 6.45, 9.5, 1.0, "ドコモ ファミリーフェア（仮）", size=13, bold=True, color=WHITE)
+caption(s, bx, 11.5, bw, "A ビッグバナー（スクリーン）", "W6000×H2250mm想定／前にジャンボ肉球を置いてフォトスポットに")
+text(s, 22.2, 3.2, 10.6, 0.6, "B 入口・出口の表示", size=11, bold=True, color=RED)
+box(s, 22.2, 3.9, 5.0, 2.4, fill=RED, body=["ぷにラボ", "入口"], size=14, color=WHITE, bold=True,
     align=PP_ALIGN.CENTER, anchor=MSO_ANCHOR.MIDDLE)
-box(s, 27.8, 4.0, 5.0, 2.4, fill=GRAY, body=["出口", "→ ご相談席"], size=14, color=WHITE, bold=True,
+paw(s, 22.4, 4.1, 0.8, color=PPINK)
+box(s, 27.8, 3.9, 5.0, 2.4, fill=GRAY, body=["出口", "→ ご相談席"], size=14, color=WHITE, bold=True,
     align=PP_ALIGN.CENTER, anchor=MSO_ANCHOR.MIDDLE)
-caption(s, 22.2, 6.5, 10.6, "アーチ上部・出口ポール用", "W600×H300mm")
-# 床の案内サイン
-text(s, 22.2, 7.8, 10.6, 0.6, "C 床の案内サイン・足あと", size=11, bold=True, color=RED)
-box(s, 22.2, 8.5, 3.8, 3.8, fill=RED, shape=MSO_SHAPE.OVAL, body=["この先", "ワーク", "ショップ"], size=11,
-    color=WHITE, bold=True, align=PP_ALIGN.CENTER, anchor=MSO_ANCHOR.MIDDLE)
-for k in range(3):
-    box(s, 26.8 + k * 1.9, 11.0 - k * 1.0, 0.8, 1.6, fill=RED, shape=MSO_SHAPE.OVAL)
-    box(s, 27.7 + k * 1.9, 10.4 - k * 1.0, 0.8, 1.6, fill=RED, shape=MSO_SHAPE.OVAL)
-caption(s, 22.2, 12.5, 10.6, "床サイン φ450mm／足あと 約W120×H280mm", "再剥離・防滑ラミネート")
-box(s, 1.0, 13.9, 31.8, 3.7, fill=LIGHT, head="大型POPの考え方", body=[
-    "・ビッグバナーは「遠くから見える」「写真に残る」の2役。完成品を持った家族写真の背景にして、SNSでも広がる",
-    "・入口と出口の表示をはっきり分け、体験後は必ず相談席の前を通る導線にする",
-    "・コピー・イベント名は施策ごとに差し替え（ここでは仮のコピー）。最終デザインはドコモ様の承認後に制作"],
+caption(s, 22.2, 6.4, 10.6, "アーチ上部・出口ポール用", "W600×H300mm")
+text(s, 22.2, 7.7, 10.6, 0.6, "C 床の肉球サイン・足あと", size=11, bold=True, color=RED)
+paw(s, 22.2, 8.4, 3.9, color=RED, body=["この先", "ぷにラボ"], size=10)
+for k in range(5):
+    paw(s, 26.5 + k * 1.2, 11.6 - k * 0.65, 0.9, color=[PPINK, RED, MINT, RED, LAV][k])
+caption(s, 22.2, 12.5, 10.6, "床サイン 約W450mm／肉球足あと 約W150mm", "再剥離・防滑ラミネート")
+box(s, 1.0, 14.0, 31.8, 3.6, fill=LIGHT, head="大型POPの考え方", body=[
+    "・ビッグバナー＋ジャンボ肉球で「遠くから見える」「写真に残る」。完成品を持った家族写真がSNSでも広がる",
+    "・足あとは肉球型にして、通路から入口までの誘導そのものを体験の一部にする",
+    "・入口と出口の表示を分け、体験後は必ず相談席の前を通る導線に（コピーは仮。最終版はドコモ様の承認後に制作）"],
     size=10, head_size=12)
 
 
