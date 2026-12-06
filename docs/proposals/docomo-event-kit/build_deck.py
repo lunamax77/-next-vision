@@ -772,7 +772,7 @@ for i, (n, t, d) in enumerate(steps):
         anchor=MSO_ANCHOR.MIDDLE)
     box(s, 22.9, y, 9.9, 2.5, fill=PINK if i % 2 == 0 else LIGHT, head=t, body=d.split("\n"), size=10,
         head_size=13, head_color=RED, anchor=MSO_ANCHOR.MIDDLE)
-kp = [("約15分", "1回の体験"), ("6席", "WS基本の作業台"), ("持ち帰り", "完成品はその場で"), ("大型肉球", "成約特典・景品にも")]
+kp = [("約15分", "1回の体験"), ("6席", "WS基本の作業台"), ("持ち帰り", "完成品はその場で"), ("大型肉球", "景品にも使える")]
 for i, (v, l) in enumerate(kp):
     x = 1.0 + i * 8.0
     box(s, x, 16.3, 7.6, 1.5, fill=RED if i == 0 else LIGHT, body=f"{v}｜{l}", size=12, bold=True,
@@ -856,7 +856,7 @@ x0, y0, sc = 1.4, 4.0, 2.5
 plan_area(s, x0, y0, sc, 6.0, 4.0)
 item(s, x0, y0, sc, 0.35, 0.1, 0.9, 0.18, fill=DARK)
 item(s, x0, y0, sc, 4.75, 0.1, 0.9, 0.18, fill=DARK)
-item(s, x0, y0, sc, 1.9, 0.15, 2.2, 0.55, "見本棚・ジャンボ肉球", fill=KB, size=7)
+item(s, x0, y0, sc, 1.9, 0.15, 2.2, 0.55, "見本スタンド（卓上）", fill=KB, size=7)
 item(s, x0, y0, sc, 0.15, 0.95, 0.75, 1.9, "色\nえらび", fill=PPINK, color=KA, size=7)
 item(s, x0, y0, sc, 1.3, 1.05, 3.0, 0.85, "型はがし作業台（6席）", fill=KA, size=8)
 for k in range(6):
@@ -878,17 +878,17 @@ text(s, 17.4, 13.45, 15.4, 0.6, "通路から見たラフパース", size=10, bo
 legend_list(s, 17.4, 14.15, 7.6, [(1, "受付・アンケート"), (2, "色えらび（4色）"), (3, "型はがし作業台 6席"),
                                  (4, "パウダー台")], size=9, row=0.85)
 legend_list(s, 25.2, 14.15, 7.6, [(5, "袋詰め・お持ち帰り"), (6, "相談席（体験中に保護者へ）"),
-                                 (7, "見本棚・ジャンボ肉球")], size=9, row=0.85)
+                                 (7, "見本スタンド（卓上）")], size=9, row=0.85)
 
 
 # ================================================================ 展開ラフ：ぷにラボWS大型
 s = new_slide("展開ラフ案④：ぷにラボWS大型（1F広場）",
-              "W12m×D12m。肉球の足あとで通路から誘導し、2つの作業島（計24席）とジャンボ肉球フォトスポットで集客します",
+              "W12m×D12m。肉球の足あとで通路から誘導し、2つの作業島（計24席）とビッグバナー前のフォトスポットで集客します",
               "ROUGH PLAN｜PUNI LAB LARGE")
 x0, y0, sc = 2.7, 3.6, 1.05
 plan_area(s, x0, y0, sc, 12, 12, aisle="メイン通路側")
 item(s, x0, y0, sc, 3.0, 0.1, 6.0, 0.6, "A ビッグバナー", fill=DARK, size=7)
-item(s, x0, y0, sc, 4.0, 0.9, 4.0, 1.8, "ジャンボ肉球\nフォトスポット", fill=PPINK, color=KA, size=7)
+item(s, x0, y0, sc, 4.0, 0.9, 4.0, 1.8, "フォトスポット\n（バナー前）", fill=PPINK, color=KA, size=7)
 item(s, x0, y0, sc, 2.0, 3.2, 1.35, 3.9, "色\nえらび", fill=PPINK, color=KA, size=7)
 item(s, x0, y0, sc, 3.55, 3.2, 2.75, 3.0, "作業島A\n12席", fill=KA, size=8)
 item(s, x0, y0, sc, 6.5, 3.2, 2.75, 3.0, "作業島B\n12席", fill=KA, size=8)
@@ -1118,7 +1118,7 @@ for i, (a, b) in enumerate(flow):
 
 # ================================================================ POPデザイン④：ぷにラボ大型
 s = new_slide("POPデザイン案④：ぷにラボ大型（ビッグバナー・入口・肉球誘導）",
-              "ビッグバナーはジャンボ肉球と並ぶフォトスポット。床の足あとも肉球にして、誘導そのものを楽しくします",
+              "ビッグバナーの前がそのままフォトスポット。床の足あとも肉球にして、誘導そのものを楽しくします",
               "POP DESIGN｜PUNI LAB LARGE")
 bx, by, bw, bh = 1.2, 3.3, 20.0, 8.0
 box(s, bx, by, bw, bh, fill=WHITE, line=MID, lw=0.75)
@@ -1133,7 +1133,7 @@ s.shapes.add_picture(IMG + "sq_items.jpg", cm(bx + 12.0), cm(by + 0.4), height=c
 for (px_, py_, c) in [(0.8, 6.3, PPINK), (5.0, 6.6, WHITE), (16.5, 6.4, LAV), (18.4, 6.7, MINT)]:
     paw(s, bx + px_, by + py_, 0.9, color=c)
 text(s, bx + 6.4, by + 6.45, 9.5, 1.0, "ファミリーワークショップ（仮）", size=13, bold=True, color=WHITE)
-caption(s, bx, 11.5, bw, "A ビッグバナー（スクリーン）", "W6000×H2250mm想定／前にジャンボ肉球を置いてフォトスポットに")
+caption(s, bx, 11.5, bw, "A ビッグバナー（スクリーン）", "W6000×H2250mm想定／バナーの前がフォトスポットに")
 text(s, 22.2, 3.2, 10.6, 0.6, "B 入口・出口の表示", size=11, bold=True, color=KA)
 box(s, 22.2, 3.9, 5.0, 2.4, fill=KA, body=["ぷにラボ", "入口"], size=14, color=WHITE, bold=True,
     align=PP_ALIGN.CENTER, anchor=MSO_ANCHOR.MIDDLE)
@@ -1147,7 +1147,7 @@ for k in range(5):
     paw(s, 26.5 + k * 1.2, 11.6 - k * 0.65, 0.9, color=[PPINK, KA, MINT, KA, LAV][k])
 caption(s, 22.2, 12.5, 10.6, "床サイン 約W450mm／肉球足あと 約W150mm", "再剥離・防滑ラミネート")
 box(s, 1.0, 14.0, 31.8, 3.6, fill=LIGHT, head="大型POPの考え方", body=[
-    "・ビッグバナー＋ジャンボ肉球で「遠くから見える」「写真に残る」。完成品を持った家族写真がSNSでも広がる",
+    "・ビッグバナーで「遠くから見える」「写真に残る」。完成品を持った家族写真がSNSでも広がる",
     "・足あとは肉球型にして、通路から入口までの誘導そのものを体験の一部にする",
     "・出口には次回予告とスタンプカードを置き、「また来たい」で終わる導線に（コピーは仮。最終版は承認後に制作）"],
     size=10, head_size=12)
