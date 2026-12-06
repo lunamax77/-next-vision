@@ -1300,56 +1300,5 @@ box(s, 1.0, 12.0, 31.8, 4.2, fill=PINK, head="比べ方", body=[
     size=12, head_size=14, head_color=RED)
 
 
-# ================================================================ 16 リスク
-s = new_slide("想定されるリスクと対策", None, "RISK")
-rows = [["リスク", "対策"],
-        ["施設ごとに掲出・造作ルールが違う", "会場カルテにNG事項を記載。大型セット（特に入口アーチ）は事前承認制"],
-        ["ブランドの見え方が崩れる", "本社承認済みのデザインのみ使用。代理店・現場での改変は不可"],
-        ["輸送中の破損・紛失", "ケース番号で管理。チェックリストと返却時の写真報告"],
-        ["15分で組めない", "写真付きマニュアル＋動画。初回は当社が立ち会い、トライアルで手順を見直す"],
-        ["コンテンツが飽きられる", "型は固定し、材料キット・景品など中身だけを季節・商材に合わせて更新"],
-        ["段ボール什器の耐久性", "試作は段ボールで検証し、本格導入時は耐久素材への切替を判断"],
-        ["社内資料の取り扱い", "参照範囲・閲覧権限・AIの利用範囲をドコモ様の基準で事前に取り決め"]]
-table(s, rows, 1.0, 2.9, [11.0, 20.8], row_h=1.75, size=12)
-
-
-# ================================================================ 17 進め方
-s = new_slide("進め方と次のステップ", "小さく試して、測って、広げる", "SCHEDULE")
-phases = [("STEP1", "仕様のすり合わせ", ["基本パッケージの品目・デザイン", "型パッケージの種類と統一ルール", "トライアル会場の選定"]),
-          ("STEP2", "試作", ["基本パッケージ 1ケース", "型パッケージ 2種（WS型・抽選会型）", "大型セットA・B・C", "マニュアル・動画"]),
-          ("STEP3", "トライアル", ["九州のイオンモール3会場", "基本／中小／大型で設営時間を実測", "導入前後のKPI比較"]),
-          ("STEP4", "全国展開の判断", ["結果のご報告", "仕様・数量・費用の確定", "全国の配送運用へ"])]
-for i, (n, t, items) in enumerate(phases):
-    x = 1.0 + i * 8.0
-    box(s, x, 3.1, 7.6, 1.5, fill=RED, shape=MSO_SHAPE.PENTAGON if i < 3 else MSO_SHAPE.RECTANGLE,
-        body=[n, t], size=13, color=WHITE, bold=True, align=PP_ALIGN.CENTER, anchor=MSO_ANCHOR.MIDDLE)
-    box(s, x, 4.8, 7.6, 4.8, fill=LIGHT, body=["・" + it for it in items], size=11, spacing=2)
-box(s, 1.0, 10.2, 15.6, 7.4, fill=WHITE, line=GRAY, head="費用の考え方（詳細は別途お見積り）", body=[
-    "・初期制作費（基本パッケージ・型パッケージ・大型セット）",
-    "・利用料（イベント単位／月額）",
-    "・配送料（地域・物量に応じて別途）",
-    "・設営立ち会い・運営（必要な場合）",
-    "※10月30日ご提案の料金体系と整合させます"], size=12, head_size=14, spacing=2)
-box(s, 17.2, 10.2, 15.6, 7.4, fill=PINK, head="本日ご相談したいこと", body=[
-    "・基本パッケージの品目と、15分・1ケースという条件",
-    "・型パッケージの優先順（WS型・抽選会型・遊具型・ゲーム型）",
-    "・大型セットA・B・Cの要否と、施設への確認の流れ",
-    "・トライアル会場と時期",
-    "・会場カルテで参照してよい資料の範囲"], size=12, head_size=14, head_color=RED, spacing=2)
-
-# テーマフォントもメイリオに（未指定の箇所が出ても揃うように）
-for slide_master in prs.slide_masters:
-    theme_part = None
-    for rel in slide_master.part.rels.values():
-        if rel.reltype.endswith("/theme"):
-            theme_part = rel.target_part
-    if theme_part is not None:
-        xml = theme_part.blob.decode("utf-8")
-        import re
-        xml = re.sub(r'(<a:(?:majorFont|minorFont)>\s*<a:latin typeface=")[^"]*(")', r"\1" + FONT + r"\2", xml)
-        xml = re.sub(r'(<a:(?:majorFont|minorFont)>\s*<a:latin[^>]*/>\s*<a:ea typeface=")[^"]*(")',
-                     r"\1" + FONT + r"\2", xml)
-        theme_part._blob = xml.encode("utf-8")
-
 prs.save("イベント即展開キット企画書_ドコモ様_DreamCreation_案.pptx")
 print("saved", page["n"], "slides")
