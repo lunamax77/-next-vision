@@ -79,10 +79,10 @@ try {
         $config['google']['spreadsheet_id'],
         $config['google']['sheet_range']
     );
-    // 一度に送りすぎないよう 100 行ずつ
-    foreach (array_chunk($values, 100, false) as $i => $chunk) {
+    // 一度に送りすぎないよう 50 行ずつ
+    foreach (array_chunk($values, 50, false) as $i => $chunk) {
         $client->appendRows($chunk);
-        $chunkIds = array_slice($ids, $i * 100, 100);
+        $chunkIds = array_slice($ids, $i * 50, 50);
         $in = implode(',', array_fill(0, count($chunkIds), '?'));
         $pdo->prepare("UPDATE attendance_records SET sheet_synced = 1 WHERE id IN ($in)")->execute($chunkIds);
         echo 'appended ' . count($chunk) . " rows\n";

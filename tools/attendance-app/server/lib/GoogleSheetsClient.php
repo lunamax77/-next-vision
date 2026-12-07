@@ -19,6 +19,8 @@ class GoogleSheetsClient
     private string $spreadsheetId;
     private string $sheetName;
     private string $lastColumn;
+    private ?int $sheetId = null;
+    private int $rowCount = 0;
 
     public function __construct(string $serviceAccountJsonPath, string $spreadsheetId, string $range)
     {
@@ -85,6 +87,7 @@ class GoogleSheetsClient
     {
         $nextRow = $this->findNextRow($accessToken);
         $lastRow = $nextRow + count($rows) - 1;
+        $this->ensureRows($accessToken, $lastRow);
 
         $range = sprintf('%s!A%d:%s%d', $this->sheetName, $nextRow, $this->lastColumn, $lastRow);
         $url = sprintf(
@@ -123,7 +126,7 @@ class GoogleSheetsClient
     private function resolveSheetName(string $accessToken): void
     {
         $url = sprintf(
-            'https://sheets.googleapis.com/v4/spreadsheets/%s?fields=sheets.properties.title',
+            'https://sheets.googleapis.com/v4/spreadsheets/%s?fields=sheets.properties(title,sheetId,gridProperties.rowCount)',
             rawurlencode($this->spreadsheetId)
         );
         $ch = curl_init($url);
@@ -140,15 +143,56 @@ class GoogleSheetsClient
         }
         $data = json_decode($response, true);
         $titles = [];
+        $props = [];
         foreach ($data['sheets'] ?? [] as $sheet) {
             if (isset($sheet['properties']['title'])) {
                 $titles[] = $sheet['properties']['title'];
+                $props[$sheet['properties']['title']] = $sheet['properties'];
             }
         }
-        if (count($titles) === 0 || in_array($this->sheetName, $titles, true)) {
+        if (count($titles) === 0) {
             return;
         }
-        $this->sheetName = $titles[0];
+        if (!in_array($this->sheetName, $titles, true)) {
+            $this->sheetName = $titles[0];
+        }
+        $p = $props[$this->sheetName];
+        $this->sheetId = isset($p['sheetId']) ? (int)$p['sheetId'] : null;
+        $this->rowCount = (int)($p['gridProperties']['rowCount'] ?? 0);
+    }
+
+    /**
+     * タブの行数(グリッド)が足りなければ追加する。
+     * 行数の上限に達すると values:update が失敗して同期が止まるため(2026-12-04〜06 に発生)。
+     */
+    private function ensureRows(string $accessToken, int $lastRow): void
+    {
+        if ($this->sheetId === null || $this->rowCount <= 0 || $lastRow <= $this->rowCount) {
+            return;
+        }
+        $add = ($lastRow - $this->rowCount) + 1000;
+        $url = sprintf('https://sheets.googleapis.com/v4/spreadsheets/%s:batchUpdate', rawurlencode($this->spreadsheetId));
+        $body = json_encode(['requests' => [[
+            'appendDimension' => ['sheetId' => $this->sheetId, 'dimension' => 'ROWS', 'length' => $add],
+        ]]]);
+        $ch = curl_init($url);
+        curl_setopt_array($ch, [
+            CURLOPT_RETURNTRANSFER => true,
+            CURLOPT_POST => true,
+            CURLOPT_POSTFIELDS => $body,
+            CURLOPT_HTTPHEADER => [
+                'Authorization: Bearer ' . $accessToken,
+                'Content-Type: application/json',
+            ],
+            CURLOPT_TIMEOUT => 10,
+        ]);
+        $response = curl_exec($ch);
+        $status = curl_getinfo($ch, CURLINFO_HTTP_CODE);
+        curl_close($ch);
+        if ($response === false || $status >= 300) {
+            throw new RuntimeException('sheets appendDimension failed: HTTP ' . $status . ' ' . $response);
+        }
+        $this->rowCount += $add;
     }
 
     private function findNextRow(string $accessToken): int
