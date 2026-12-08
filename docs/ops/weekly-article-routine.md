@@ -27,7 +27,7 @@ pip install -q markdown
 
 ## 3. 下書きを書く（`docs/marketing/articles/NN-<slug>.md`）
 
-形式は `docs/marketing/articles/01-family-shukyaku.md` と同じ front matter（`category`（集客／費用／効果／準備／運転体験／ワークショップ／エア遊具／業種）、`theme`（orange／blue／coral／green／navy／purple のうち直近3本と重ならない色）、`photo`（直近3本と違う写真）を必ず書く）（title / description / slug / keywords / cta / reader / status）に加えて、`lead`（アイキャッチのファイル名）、`category`、`cta_heading`、`cta_text`、`cta_buttons` を書く（書式は `tools/build_article.py` の冒頭コメント）。slug は英小文字とハイフンのみ。
+形式は `docs/marketing/articles/01-family-shukyaku.md` と同じ front matter（`category`（集客／費用／効果／準備／運転体験／ワークショップ／エア遊具／業種）、`theme`（orange／blue／coral／green／navy／purple のうち直近3本と重ならない色）、`photo`（直近3本と違う写真）を必ず書く）（title / description / slug / keywords / cta / reader / status）に加えて、`lead`（アイキャッチのファイル名）、`category`、`cta_heading`、`cta_text`、`cta_buttons` を書く（書式は `tools/build_article.py` の冒頭コメント）。さらに **AI 検索・検索スニペット対策として `keypoints`（要点3つ、「;」区切り）と `faq1`〜`faq3`（「質問|回答」）を必ず書く**（2026-12-08 追加。記事冒頭の要点ボックスと末尾の FAQ、FAQPage 構造化データが自動で付く）。本文の最初の2文で結論を言い、数字と条件を入れる。slug は英小文字とハイフンのみ。
 
 **書き方のルール（必ず守る）**
 
