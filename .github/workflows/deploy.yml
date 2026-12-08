@@ -13,6 +13,7 @@ on:
       - "site/**"
       - "tools/cache_bust.py"
       - "tools/integrity_check.py"
+      - "tools/indexnow_submit.py"
   workflow_dispatch:
 
 # 同時に2つ走らないようにする（前の同期が終わってから次を実行）
@@ -73,3 +74,14 @@ jobs:
         run: python3 tools/cache_bust.py site dist
       - name: Compare with https://nextvision.fun
         run: python3 tools/integrity_check.py dist https://nextvision.fun
+
+  # 公開内容が正本と一致したら、検索エンジン（Bing 系＝ChatGPT 検索の索引元）へ更新を即時通知
+  indexnow:
+    name: Notify search engines (IndexNow)
+    needs: verify
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+      - name: Submit sitemap URLs to IndexNow
+        run: python3 tools/indexnow_submit.py site/sitemap.xml
