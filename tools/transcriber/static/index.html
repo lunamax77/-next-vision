@@ -1,0 +1,254 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>NV 文字起こし</title>
+<link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'><rect width='32' height='32' rx='8' fill='%233E9BD8'/><rect x='8' y='11' width='3' height='10' rx='1.5' fill='white'/><rect x='14.5' y='7' width='3' height='18' rx='1.5' fill='white'/><rect x='21' y='12' width='3' height='8' rx='1.5' fill='white'/></svg>">
+<link rel="stylesheet" href="/static/style.css">
+</head>
+<body>
+<div id="login" class="login hidden">
+  <form id="login-form" class="login-card">
+    <div class="brand big"><span class="logo"></span>NV 文字起こし</div>
+    <p class="muted">社内用です。パスワードを入力してください。</p>
+    <input type="password" id="login-pass" placeholder="パスワード" autocomplete="current-password" required>
+    <button class="btn primary" type="submit">ログイン</button>
+    <p id="login-err" class="err"></p>
+  </form>
+</div>
+
+<div id="app" class="app hidden">
+  <aside class="sidebar">
+    <div class="brand"><span class="logo"></span>NV 文字起こし</div>
+    <div class="side-actions">
+      <button class="btn primary block" id="btn-record"><span class="ico">●</span>録音する</button>
+      <button class="btn block" id="btn-upload"><span class="ico">↑</span>ファイルを取り込む</button>
+      <input type="file" id="file-input" multiple accept="audio/*,video/*,.m4a,.mp3,.wav,.mp4,.mov,.webm,.ogg,.flac,.aac,.wma,.mkv">
+    </div>
+    <div class="search"><input type="search" id="search" placeholder="タイトル・本文を検索"></div>
+    <ul id="rec-list" class="rec-list"></ul>
+    <div class="side-foot">
+      <button class="link" id="btn-settings">⚙ 設定・用語集</button>
+      <span id="engine-badge" class="engine-badge"></span>
+    </div>
+  </aside>
+
+  <main id="main" class="main">
+    <!-- ホーム -->
+    <section id="view-home" class="view home">
+      <div class="drop" id="drop">
+        <div class="drop-ico">🎙</div>
+        <h1>会議や商談の音声を、文字と議事録に。</h1>
+        <p>音声・動画ファイルをここにドラッグ&ドロップ、または左の「録音する」から始めます。</p>
+        <p class="muted small">対応形式: mp3 / m4a / wav / mp4 / mov / webm など(複数ファイル可)</p>
+        <div class="home-actions">
+          <button class="btn primary" id="home-record">● 録音する</button>
+          <button class="btn" id="home-upload">↑ ファイルを選ぶ</button>
+        </div>
+        <p id="privacy-note" class="privacy"></p>
+      </div>
+    </section>
+
+    <!-- 詳細 -->
+    <section id="view-detail" class="view detail hidden">
+      <header class="detail-head">
+        <button class="btn icon mobile-only" id="btn-back" title="一覧へ">←</button>
+        <div class="title-wrap">
+          <input id="d-title" class="title-input" maxlength="200">
+          <div id="d-meta" class="meta"></div>
+        </div>
+        <div class="head-actions">
+          <div class="dropdown">
+            <button class="btn" id="btn-export">書き出し ▾</button>
+            <div class="menu hidden" id="export-menu">
+              <button data-fmt="docx">Word (.docx)</button>
+              <button data-fmt="md">Markdown (.md)</button>
+              <button data-fmt="txt">テキスト (.txt)</button>
+              <button data-fmt="txt-plain">テキスト(時刻・話者なし)</button>
+              <button data-fmt="srt">字幕 (.srt)</button>
+              <button data-fmt="vtt">字幕 (.vtt)</button>
+              <button data-fmt="json">JSON</button>
+              <hr>
+              <button data-fmt="copy">本文をコピー</button>
+            </div>
+          </div>
+          <div class="dropdown">
+            <button class="btn icon" id="btn-more" title="その他">⋯</button>
+            <div class="menu hidden right" id="more-menu">
+              <button id="btn-retranscribe">もう一度文字起こしする…</button>
+              <button id="btn-delete" class="danger">削除</button>
+            </div>
+          </div>
+        </div>
+      </header>
+
+      <div id="d-status" class="status-bar hidden"></div>
+
+      <div class="detail-body">
+        <div class="transcript-pane">
+          <div class="pane-tools">
+            <div class="tsearch">
+              <input type="search" id="t-search" placeholder="本文内を検索">
+              <span id="t-count" class="muted small"></span>
+              <button class="btn tiny" id="t-prev" title="前へ">↑</button>
+              <button class="btn tiny" id="t-next" title="次へ">↓</button>
+            </div>
+            <label class="toggle"><input type="checkbox" id="follow" checked> 再生位置を追う</label>
+          </div>
+          <div id="speakers-bar" class="speakers-bar"></div>
+          <div id="transcript" class="transcript"></div>
+        </div>
+
+        <aside class="side-pane">
+          <nav class="tabs">
+            <button class="tab active" data-tab="summary">AI要約</button>
+            <button class="tab" data-tab="chat">AIに質問</button>
+            <button class="tab" data-tab="memo">メモ</button>
+          </nav>
+          <div class="tab-body" id="tab-summary">
+            <div class="ai-off hidden">AI機能は未設定です。<br>管理者が Claude のAPIキーを設定すると使えます。</div>
+            <div class="sum-tools">
+              <select id="sum-template"></select>
+              <button class="btn primary" id="btn-summarize">作成</button>
+            </div>
+            <textarea id="sum-custom" class="hidden" rows="3" placeholder="例: 決定事項と担当者だけを表にしてください"></textarea>
+            <div id="summary" class="md"></div>
+            <div class="sum-foot hidden" id="sum-foot">
+              <button class="btn tiny" id="btn-sum-copy">コピー</button>
+              <button class="btn tiny" id="btn-sum-edit">編集</button>
+            </div>
+            <textarea id="sum-editor" class="hidden" rows="16"></textarea>
+          </div>
+          <div class="tab-body hidden" id="tab-chat">
+            <div class="ai-off hidden">AI機能は未設定です。</div>
+            <div id="chat-log" class="chat-log"></div>
+            <div class="chat-suggest" id="chat-suggest">
+              <button>決定事項は?</button><button>次にやることは?</button><button>懸念点や反対意見は?</button>
+            </div>
+            <form id="chat-form" class="chat-form">
+              <textarea id="chat-input" rows="2" placeholder="この内容について質問する(Enterで送信)"></textarea>
+              <button class="btn primary" type="submit">送信</button>
+            </form>
+            <button class="link small" id="chat-clear">会話をリセット</button>
+          </div>
+          <div class="tab-body hidden" id="tab-memo">
+            <textarea id="memo" rows="14" placeholder="自由にメモを残せます(自動保存)"></textarea>
+            <p class="muted small" id="memo-state"></p>
+          </div>
+        </aside>
+      </div>
+
+      <footer class="player" id="player">
+        <audio id="audio" preload="metadata"></audio>
+        <button class="pbtn" id="p-back" title="10秒戻る (←)">⟲10</button>
+        <button class="pbtn play" id="p-play" title="再生/一時停止 (Space)">▶</button>
+        <button class="pbtn" id="p-fwd" title="10秒進む (→)">10⟳</button>
+        <span class="ptime" id="p-time">00:00 / 00:00</span>
+        <input type="range" id="p-seek" min="0" max="1000" value="0" class="seek">
+        <select id="p-rate" title="再生速度">
+          <option value="0.75">0.75x</option><option value="1" selected>1.0x</option>
+          <option value="1.25">1.25x</option><option value="1.5">1.5x</option>
+          <option value="1.75">1.75x</option><option value="2">2.0x</option>
+        </select>
+      </footer>
+    </section>
+  </main>
+</div>
+
+<!-- 録音ダイアログ -->
+<dialog id="rec-dialog" class="dialog">
+  <form method="dialog" id="rec-setup">
+    <h2>録音する</h2>
+    <label>タイトル<input id="r-title" placeholder="例: 営業定例 12/9"></label>
+    <fieldset class="source">
+      <legend>録音する音</legend>
+      <label class="opt"><input type="radio" name="r-source" value="mic" checked>
+        <span><b>マイク</b><small>対面の会議・打合せ</small></span></label>
+      <label class="opt"><input type="radio" name="r-source" value="mix">
+        <span><b>マイク + PCの音</b><small>Zoom・Meet・Teams などのWeb会議(共有画面で「音声を共有」をオン)</small></span></label>
+    </fieldset>
+    <div class="row2">
+      <label>言語<select id="r-lang"><option value="ja">日本語</option><option value="en">英語</option><option value="auto">自動判定</option></select></label>
+      <label>話者の人数<select id="r-speakers"></select></label>
+    </div>
+    <label class="toggle"><input type="checkbox" id="r-live" checked> 録音しながらリアルタイムで文字起こしする</label>
+    <p class="muted small">録音が終わったら、全体を高精度モデルでもう一度処理して仕上げます。</p>
+    <div class="dialog-actions">
+      <button class="btn" value="cancel" formnovalidate>キャンセル</button>
+      <button class="btn primary" id="r-start" value="start">録音開始</button>
+    </div>
+  </form>
+</dialog>
+
+<!-- 録音中 -->
+<div id="recording" class="recording hidden">
+  <div class="rec-card">
+    <div class="rec-top">
+      <span class="rec-dot"></span><span id="rec-state">録音中</span>
+      <span id="rec-time" class="rec-time">00:00</span>
+      <canvas id="rec-level" width="160" height="28"></canvas>
+    </div>
+    <div id="rec-live" class="rec-live"><p class="muted">話し始めると、ここに文字が表示されます…</p></div>
+    <div class="rec-actions">
+      <button class="btn" id="rec-pause">一時停止</button>
+      <button class="btn danger-solid" id="rec-stop">■ 録音を終了</button>
+    </div>
+    <p class="muted small">録音中はこのタブを閉じないでください。</p>
+  </div>
+</div>
+
+<!-- 取り込みダイアログ -->
+<dialog id="up-dialog" class="dialog">
+  <form method="dialog">
+    <h2>ファイルを取り込む</h2>
+    <ul id="up-files" class="up-files"></ul>
+    <div class="row2">
+      <label>言語<select id="u-lang"><option value="ja">日本語</option><option value="en">英語</option><option value="auto">自動判定</option></select></label>
+      <label>話者の人数<select id="u-speakers"></select></label>
+    </div>
+    <div class="dialog-actions">
+      <button class="btn" value="cancel">キャンセル</button>
+      <button class="btn primary" value="ok" id="u-start">文字起こし開始</button>
+    </div>
+  </form>
+</dialog>
+
+<!-- 再文字起こし -->
+<dialog id="re-dialog" class="dialog">
+  <form method="dialog">
+    <h2>もう一度文字起こしする</h2>
+    <p class="muted small">今の本文(手で直した箇所も含む)は置き換わります。AI要約とメモは残ります。</p>
+    <div class="row2">
+      <label>言語<select id="re-lang"><option value="ja">日本語</option><option value="en">英語</option><option value="auto">自動判定</option></select></label>
+      <label>話者の人数<select id="re-speakers"></select></label>
+    </div>
+    <div class="dialog-actions">
+      <button class="btn" value="cancel">キャンセル</button>
+      <button class="btn primary" value="ok">実行</button>
+    </div>
+  </form>
+</dialog>
+
+<!-- 設定 -->
+<dialog id="set-dialog" class="dialog">
+  <form method="dialog">
+    <h2>設定・用語集</h2>
+    <label>用語集(社名・人名・専門用語など。スペースか改行で区切る)
+      <textarea id="glossary" rows="7" placeholder="ネクストビジョン 竹村 エアリズム トランポリン"></textarea></label>
+    <p class="muted small">登録した言葉は、音声認識で正しく書き起こされやすくなります。</p>
+    <div id="sys-info" class="sys-info"></div>
+    <div class="dialog-actions">
+      <button class="btn" value="cancel">閉じる</button>
+      <button class="btn primary" value="save" id="set-save">保存</button>
+    </div>
+  </form>
+</dialog>
+
+<!-- 話者メニュー -->
+<div id="spk-menu" class="menu floating hidden"></div>
+<div id="toast" class="toast hidden"></div>
+
+<script src="/static/app.js"></script>
+</body>
+</html>
