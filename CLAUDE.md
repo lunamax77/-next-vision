@@ -85,3 +85,4 @@
 - 組織図と役割: `docs/org/01-org-structure.md`
 - 各部署の定義: `docs/org/departments/`
 - CEO(ジョブズ)スキル: `.claude/skills/jobs/SKILL.md`
+- **資料作成ルール(必須)**: 社外向けの資料・スライド・PPTを作るときは、必ず `docs/brand/dreamcreation-slide-guide.md` に従う(白背景、上下にレインボーのストライプ帯、DreamCreationロゴ、インディゴのアクセント)。ロゴとストライプの素材は `assets/brand/` にある。
