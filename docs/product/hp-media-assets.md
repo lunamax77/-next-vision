@@ -27,6 +27,7 @@
 | images/game-10sec.jpg | 同上 | 企画・提案書/コンテンツ/10秒チャレンジ①.png（商品レンダリング） | 800×800 リサイズのみ |
 | images/carnival-c.jpg | 同上 | 企画・提案書/コンテンツ/カーニバルC（商品レンダリング PNG） | 上下トリミング・1000×571 |
 | images/game-gacha.jpg | index.html オプション ／ air.html ラインナップ | 企画・提案書/コンテンツ商品カタログ_2027年版.pptx スライド6（AI生成の体験イメージ、人物も生成） | 中央を 1000×875 に切り出し |
+| images/snowdome.jpg / snowdome-pop.jpg / snowdome-banner.jpg | index.html 体験コンテンツ ／ snowdome.html | 企画・提案書/コンテンツ/スノードーム/スノードームデザイン.png・スノードームテーブルクロスデータ.png（イラストPOP、実施写真なし） | 4:3切り出し／1000角／バナー下半分 |
 | images/charm.jpg | index.html 体験コンテンツ ／ charm.html 上部 | 企画・提案書/コンテンツ/ワークショップ/めじるしチャーム/めじるしチャーム POP.png | 文字の無い下部（作品が並ぶ部分）を切り出し、1000×750 に拡大・シャープ化。元が489px幅のため、高解像度の作品写真があれば差し替え推奨 |
 | images/charm-steps.jpg | charm.html 作れる作品・作り方 | 同フォルダ/めじるしチャーム作り方.png | そのまま（JPEG化） |
 | images/charm-finish.jpg | charm.html 作れる作品・作り方 | 同上の工程9「完成」部分 | 切り出し・1000×623 |
