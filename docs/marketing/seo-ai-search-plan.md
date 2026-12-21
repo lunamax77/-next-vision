@@ -80,3 +80,14 @@ AI 検索は「クロール許可 → 明確な定義文・数字 → 構造化�
 | 指名検索（NextVision・キッズライセンスパーク） | Search Console | 月 50 クリック |
 | AI 検索での出現 | 月次実査（上記4問） | 4問中2問で引用 |
 | 問い合わせ数（フォーム・LINE・電話） | リード台帳 | 月 5件 |
+
+## 追加実施（2026-12-21・認知向上プロジェクト第1弾）
+
+全体計画は `docs/marketing/awareness-project.md`。
+
+- 商材ページ6つ（klp / punilab / seal / charm / snowdome / air）に **FAQ セクション＋FAQPage 構造化データ**（各4〜5問、「〜とは」「料金」「広さ」「対象年齢」「屋外可否」）と **関連コラム3本への内部リンク**を追加。実装スクリプトは FAQ 本文を HTML と JSON-LD の両方に同じ文言で出力（Google のガイドラインどおり本文と一致）。
+- 公開済み記事12本に `keypoints` / `faq1〜3` を後付けし再生成（記事冒頭の要点ボックス・末尾FAQ・FAQPage）。
+- 新商品（ビッグガチャ・スノードーム）を llms.txt / sitemap / `makesOffer` / `knowsAbout` に反映。
+- 月次の AI 検索定点テスト（10問）を `awareness-project.md` §4-D に定義。記録先 `docs/marketing/ai-search-log.md`。
+- 未着手（代表側）: Search Console / GA4 測定ID / Bing / Googleビジネスプロフィール（`awareness-project.md` §6）。
+

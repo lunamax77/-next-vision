@@ -16,10 +16,17 @@
 
 ## 終了時の作業（2027年1月1日以降）
 
-1. `site/index.html` `site/air.html` `site/klp.html` `site/punilab.html` `site/seal.html` `site/charm.html` から
+1. `site/index.html` `site/air.html` `site/klp.html` `site/punilab.html` `site/seal.html` `site/charm.html` `site/snowdome.html`（12/21 追加）から
    `<s class="was">…</s>` を外し、`.sale` の金額を通常価格に戻す（＝取り消し線の金額に戻す）
 2. `data-price` を通常価格に戻す（+10,000）
 3. `.camp` / `.camp-top` のバナーと「※赤字は年内発注キャンペーン価格…」の注記を削除
 4. push → 自動デプロイ → verify ジョブで本番を確認
 
 延長する場合は、日付（2026年12月31日）の文言を全ページ一括置換する。
+
+## 2026-12-21 追記
+
+- 12/21 に追加したビッグガチャ（通常 ¥70,000→¥60,000／日、月額お見積り）とスノードーム（通常 ¥90,000→¥80,000／日）も同じ書式で入っている。戻し作業の対象に含める。
+- 商材ページの FAQ（`#pfaq`）と記事の FAQ には通常価格だけを書いてあり、キャンペーンの文言は無い。戻し作業で触る必要はない。
+- SNS 試作（`docs/marketing/sns-pilot-2026-12.md`）の投稿文にはキャンペーン価格が入っている。1/1 以降は投稿しない、または価格を通常価格に直す。
+
