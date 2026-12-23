@@ -23,6 +23,7 @@ v1 からの改善点
 
   --prev DIR  1 つ前の版の正本。公開中の内容がこれと一致する場合は「デプロイ未反映」と判定する
   --strict    デプロイ未反映も失敗（終了コード 1）にする。デプロイ直後の確認用
+  --save-dir DIR  正本と違った公開中の内容を保存する（調査用。GitHub Actions では成果物として残す）
 """
 import argparse
 import difflib
@@ -157,6 +158,16 @@ def describe_diff(rel, dist, live):
     return lines
 
 
+def describe_page(live):
+    """配信されているページの正体を知るための要約（タイトルと本文の先頭）。"""
+    text = live.decode('utf-8', 'replace')
+    m = re.search(r'<title[^>]*>(.*?)</title>', text, re.I | re.S)
+    title = re.sub(r'\s+', ' ', m.group(1)).strip()[:120] if m else '（タイトルなし）'
+    body = re.sub(r'<(script|style)[^>]*>.*?</\1>', ' ', text, flags=re.I | re.S)
+    body = re.sub(r'\s+', ' ', re.sub(r'<[^>]+>', ' ', body)).strip()[:300]
+    return title, body
+
+
 def extra_checks(dist, base, html_files):
     """ファイル照合では見つけられない改ざんの確認。戻り値: (異常リスト, 注意リスト)"""
     bad, notes = [], []
@@ -226,6 +237,7 @@ def main():
     ap.add_argument('--strict', action='store_true', help='デプロイ未反映も失敗にする')
     ap.add_argument('--confirm-waits', default=','.join(map(str, DEFAULT_CONFIRM_WAITS)),
                     help='異常時の再確認までの待ち時間（秒、カンマ区切り）')
+    ap.add_argument('--save-dir', help='正本と違った公開中の内容を保存するディレクトリ（調査用）')
     a = ap.parse_args()
     dist, base = a.dist, a.base.rstrip('/')
     prev = a.prev if a.prev and os.path.isdir(a.prev) else None
@@ -275,6 +287,24 @@ def main():
     for b in extra_bad:
         print(f'NG   {b}')
 
+    # すべてのファイルが同じような別ページに差し替わっている場合（サーバーの制限・障害ページ、
+    # アクセス制御、またはサイト全体の改ざん）。正体が分かるようにページの中身を表示する
+    replaced = ''
+    if len(by['tampered']) >= max(3, len(targets) * 0.8):
+        sample = next((results[r][2] for r in by['tampered'] if results[r][2]), None)
+        if sample:
+            ptitle, pbody = describe_page(sample)
+            replaced = (f'ほぼ全ファイル（{len(by["tampered"])}/{len(targets)}）が同じ別ページに差し替わっています。\n'
+                        f'ページのタイトル: {ptitle}\nページの本文: {pbody}')
+            print('\n' + replaced)
+
+    if a.save_dir and by['tampered']:
+        os.makedirs(a.save_dir, exist_ok=True)
+        for rel in by['tampered'][:20]:
+            if results[rel][2] is not None:
+                with open(os.path.join(a.save_dir, rel.replace('/', '__')), 'wb') as f:
+                    f.write(results[rel][2])
+
     tampered = bool(by['tampered'] or extra_bad) or (a.strict and bool(by['stale']))
     if tampered:
         items = [f'{r}: {results[r][1]}' for r in by['tampered']] + extra_bad
@@ -282,7 +312,7 @@ def main():
             items += [f'{r}: {results[r][1]}' for r in by['stale']]
         verdict, code = 'tampered', 1
         title = '改ざんの疑い: 公開中の HP が正本と一致しません'
-        detail = '\n'.join(items[:20])
+        detail = (replaced + '\n' if replaced else '') + '\n'.join(items[:20])
         gh_annotate('error', title, detail)
     elif by['unreachable']:
         verdict, code = 'unreachable', 2
