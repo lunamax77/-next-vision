@@ -1,24 +1,52 @@
-# nextvision.fun 改ざん検知
-# - 毎日 2回（日本時間 9:00 / 21:00）と、手動実行で、公開中の HP とリポジトリの正本を比較する
+# nextvision.fun 改ざん検知（毎日2回）
 # - 定期実行はデフォルトブランチ（claude/nextvision-org-structure-ic84my）に置いた同名ファイルが動く。こちらは控え
-# - 一致しない／取得できない／不審なコードがある場合はこのワークフローが「失敗」になり、GitHub から代表へメール通知が届く
+# - 失敗の理由は、失敗したステップ名と実行ページ上部の注釈・Summary で分かる
+#     「判定: 改ざんの疑い」        … 正本と違う内容が配信されている。すぐ確認する
+#     「判定: サイトに接続できない」 … 数分間再試行しても取得できない。サーバー側の障害の可能性
+#   一時的な通信不調（再確認で一致）と、デプロイ未反映（1つ前の版と一致）は失敗にしない
 name: Site integrity check (改ざん検知)
 
 on:
   schedule:
-    - cron: "0 0,12 * * *"
+    - cron: "0 0,12 * * *"   # 日本時間 9:00 / 21:00
   workflow_dispatch:
 
 jobs:
   check:
     name: Compare live site with repository
     runs-on: ubuntu-latest
-    timeout-minutes: 10
+    timeout-minutes: 15
     steps:
       - uses: actions/checkout@v4
         with:
           ref: claude/hp-zip-import-a2ibct
+          fetch-depth: 2
       - name: Build reference (dist/)
         run: python3 tools/cache_bust.py site dist
+      - name: Build previous version (dist_prev/)
+        run: |
+          mkdir -p /tmp/prev
+          if git archive HEAD~1 site 2>/dev/null | tar -x -C /tmp/prev; then
+            python3 tools/cache_bust.py /tmp/prev/site dist_prev
+          else
+            echo "1つ前の版は取得できませんでした（照合は現在の版のみで行います）"
+          fi
       - name: Compare with https://nextvision.fun
-        run: python3 tools/integrity_check.py dist https://nextvision.fun
+        id: compare
+        continue-on-error: true
+        run: python3 tools/integrity_check.py dist https://nextvision.fun --prev dist_prev
+      - name: "判定: 改ざんの疑い"
+        if: steps.compare.outputs.verdict == 'tampered'
+        run: |
+          echo "公開中の HP が正本と一致しません。上の Compare ステップのログ（NG の行）を確認してください。"
+          exit 1
+      - name: "判定: サイトに接続できない"
+        if: steps.compare.outputs.verdict == 'unreachable'
+        run: |
+          echo "再試行してもサイトを取得できませんでした。改ざんとは限りません。サーバーの稼働状況を確認してください。"
+          exit 1
+      - name: "判定: 照合スクリプトの異常終了"
+        if: steps.compare.outcome == 'failure' && steps.compare.outputs.verdict == ''
+        run: |
+          echo "照合スクリプトが判定を出さずに終了しました。Compare ステップのログを確認してください。"
+          exit 1
