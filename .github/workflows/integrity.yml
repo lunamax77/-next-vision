@@ -35,7 +35,15 @@ jobs:
       - name: Compare with https://nextvision.fun
         id: compare
         continue-on-error: true
-        run: python3 tools/integrity_check.py dist https://nextvision.fun --prev dist_prev
+        run: python3 tools/integrity_check.py dist https://nextvision.fun --prev dist_prev --save-dir mismatch
+      - name: Save mismatched pages (調査用に、正本と違った公開中の内容を保存)
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: mismatched-pages
+          path: mismatch/
+          if-no-files-found: ignore
+          retention-days: 30
       - name: "判定: 改ざんの疑い"
         if: steps.compare.outputs.verdict == 'tampered'
         run: |
