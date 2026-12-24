@@ -3,139 +3,93 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>アカウント管理 | 勤怠管理</title>
+<title>スタッフ | 勤怠管理</title>
 <link rel="stylesheet" href="style.css">
 </head>
-<body>
-
-<div class="app">
-  <header>
-    <div>
-      <span class="eyebrow">NEXT VISION Inc. / Admin</span>
-      <h1>アカウント管理</h1>
-    </div>
-    <nav>
-      <a href="index.html">本日の状況</a>
-      <a href="accounts.html" class="active">アカウント管理</a>
-    </nav>
-  </header>
-
-  <div class="form-row">
-    <div class="field">
-      <label for="newName">氏名 <span class="req">*</span></label>
-      <input type="text" id="newName" placeholder="山田太郎">
-    </div>
-    <div class="field">
-      <label for="newPhone">電話番号 <span class="req">*</span></label>
-      <input type="tel" id="newPhone" placeholder="090-1234-5678">
-    </div>
-    <div class="field">
-      <label for="newStation">最寄駅 <span class="req">*</span></label>
-      <input type="text" id="newStation" placeholder="香芝">
-    </div>
-    <div class="field">
-      <label for="newGroup">グループ名(任意)</label>
-      <input type="text" id="newGroup" placeholder="営業チーム">
-      <div class="group-chips" id="newGroupChips"></div>
-    </div>
-    <div class="field">
-      <label for="newArea">エリア(任意・メール通知用)</label>
-      <input type="text" id="newArea" placeholder="関西">
-      <div class="group-chips" id="newAreaChips"></div>
-    </div>
-  </div>
-  <div class="form-row">
-    <button type="button" class="btn" id="createBtn">アカウント発行</button>
+<body data-page="staff">
+<main class="main">
+  <div class="page-head">
+    <h1>スタッフ</h1>
+    <button type="button" class="btn" id="openCreate"><svg viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></svg>スタッフを追加</button>
   </div>
 
+  <div class="card card-pad" id="createCard" hidden style="margin-bottom:16px">
+    <h2 style="margin:0 0 14px;font-size:16px">新しいスタッフを登録</h2>
+    <div class="form-grid">
+      <div class="field">
+        <label for="newName">氏名 <span class="req">*</span></label>
+        <input type="text" id="newName" placeholder="山田太郎">
+      </div>
+      <div class="field">
+        <label for="newPhone">電話番号 <span class="req">*</span></label>
+        <input type="tel" id="newPhone" placeholder="090-1234-5678">
+      </div>
+      <div class="field">
+        <label for="newStation">最寄駅 <span class="req">*</span></label>
+        <input type="text" id="newStation" placeholder="香芝">
+      </div>
+      <div class="field">
+        <label for="newGroup">グループ(任意)</label>
+        <input type="text" id="newGroup" placeholder="営業チーム">
+        <div class="group-chips" id="newGroupChips"></div>
+      </div>
+      <div class="field">
+        <label for="newArea">エリア(任意・メール通知用)</label>
+        <input type="text" id="newArea" placeholder="関西">
+        <div class="group-chips" id="newAreaChips"></div>
+      </div>
+    </div>
+    <div style="display:flex;gap:10px;margin-top:16px">
+      <button type="button" class="btn" id="createBtn">アカウント発行</button>
+      <button type="button" class="btn secondary" id="closeCreate">閉じる</button>
+    </div>
+  </div>
+
+  <div class="toolbar">
+    <select id="groupSelect"><option value="">全グループ</option></select>
+    <span class="spacer"></span>
+    <span class="status" id="count" style="margin:0"></span>
+  </div>
   <div class="filter-bar" id="filterBar" hidden></div>
   <div class="status" id="status">読み込み中...</div>
 
-  <div style="overflow-x:auto;">
-    <table id="table" hidden>
-      <thead>
-        <tr>
-          <th>ID</th>
-          <th>パスワード</th>
-          <th>氏名</th>
-          <th>グループ</th>
-          <th>エリア</th>
-          <th>電話番号</th>
-          <th>最寄駅</th>
-          <th>状態</th>
-          <th>作成日</th>
-          <th>操作</th>
-        </tr>
-      </thead>
-      <tbody id="tbody"></tbody>
-    </table>
-  </div>
-
-  <section class="notify-section">
-    <h2 class="group-title">エリア別メール通知</h2>
-    <p class="note">スタッフに設定した「エリア」ごとに、打刻があったときメールを送る宛先を登録します。エリアが未設定のスタッフは通知されません。</p>
-    <div class="form-row">
-      <div class="field">
-        <label for="ruleArea">エリア名 <span class="req">*</span></label>
-        <input type="text" id="ruleArea" placeholder="関西">
-        <div class="group-chips" id="ruleAreaChips"></div>
-      </div>
-      <div class="field" style="flex:2;">
-        <label for="ruleEmails">通知先メールアドレス <span class="req">*</span>(複数はカンマ区切り)</label>
-        <input type="text" id="ruleEmails" placeholder="kansai@example.com, manager@example.com">
-      </div>
-    </div>
-    <div class="form-row">
-      <div class="field">
-        <label>通知する種別</label>
-        <div class="type-checks">
-          <label><input type="checkbox" class="rule-type" value="wakeup" checked> 起床確認</label>
-          <label><input type="checkbox" class="rule-type" value="checkin" checked> 出勤確認</label>
-          <label><input type="checkbox" class="rule-type" value="move" checked> 移動確認</label>
-          <label><input type="checkbox" class="rule-type" value="checkout" checked> 退勤確認</label>
-        </div>
-      </div>
-    </div>
-    <div class="form-row">
-      <button type="button" class="btn" id="ruleSaveBtn">保存</button>
-      <button type="button" class="btn" id="ruleTestBtn">テストメール送信</button>
-    </div>
-    <div class="status" id="ruleStatus"></div>
-    <div class="form-row" style="margin-top:8px;">
-      <button type="button" class="btn" id="summaryPreviewBtn">本日の出勤状況サマリーをプレビュー</button>
-      <button type="button" class="btn" id="summarySendBtn">今すぐ送信</button>
-    </div>
-    <pre class="summary-preview" id="summaryPreview" hidden></pre>
-    <div style="overflow-x:auto;">
-      <table id="ruleTable" hidden>
+  <div class="card">
+    <div class="table-wrap">
+      <table id="table" hidden>
         <thead>
           <tr>
+            <th>氏名</th>
+            <th>ID</th>
+            <th>パスワード</th>
+            <th>グループ</th>
             <th>エリア</th>
-            <th>通知先</th>
-            <th>種別</th>
+            <th>電話番号</th>
+            <th>最寄駅</th>
+            <th>状態</th>
+            <th>作成日</th>
             <th>操作</th>
           </tr>
         </thead>
-        <tbody id="ruleTbody"></tbody>
+        <tbody id="tbody"></tbody>
       </table>
     </div>
-  </section>
-</div>
+  </div>
+</main>
 
 <div class="overlay" id="overlay">
   <div class="overlay-box">
     <h2 id="overlayTitle">アカウントを発行しました</h2>
     <div class="kv"><span>ID</span><span class="v" id="overlayLoginId"></span></div>
     <div class="kv"><span>パスワード</span><span class="v" id="overlayPassword"></span></div>
-    <p class="note">この画面を閉じるともう一度確認できません。スクリーンショットを撮るか、この場で本人に伝えてください。</p>
+    <p class="note" style="margin-top:12px">パスワードはスタッフ一覧でも確認できます。本人にIDとパスワードを伝えてください。</p>
     <button type="button" class="btn close-btn" id="overlayClose">閉じる</button>
   </div>
 </div>
 
 <div class="overlay" id="editOverlay">
   <div class="overlay-box">
-    <h2>アカウント情報を編集</h2>
-    <div class="form-row">
+    <h2>スタッフ情報を編集</h2>
+    <div class="form-grid">
       <div class="field">
         <label for="editName">氏名 <span class="req">*</span></label>
         <input type="text" id="editName">
@@ -149,7 +103,7 @@
         <input type="text" id="editStation">
       </div>
       <div class="field">
-        <label for="editGroup">グループ名(任意)</label>
+        <label for="editGroup">グループ(任意)</label>
         <input type="text" id="editGroup">
         <div class="group-chips" id="editGroupChips"></div>
       </div>
@@ -159,15 +113,17 @@
         <div class="group-chips" id="editAreaChips"></div>
       </div>
     </div>
-    <div class="status" id="editStatus"></div>
+    <div class="status" id="editStatus" style="margin-top:12px"></div>
     <div style="display:flex;gap:10px;margin-top:8px;">
       <button type="button" class="btn" id="editSave">保存</button>
-      <button type="button" class="btn" id="editCancel">キャンセル</button>
+      <button type="button" class="btn secondary" id="editCancel">キャンセル</button>
     </div>
   </div>
 </div>
 
+<script src="shell.js"></script>
 <script>
+
 const statusEl = document.getElementById("status");
 const table = document.getElementById("table");
 const tbody = document.getElementById("tbody");
@@ -185,6 +141,7 @@ function restrictToPhoneChars(input) {
 }
 
 restrictToPhoneChars(document.getElementById("newPhone"));
+const notifyRules = [];
 restrictToPhoneChars(document.getElementById("editPhone"));
 
 function formatDate(iso) {
@@ -308,17 +265,17 @@ function renderTable() {
   tbody.innerHTML = rows
       .map((a) => {
         const badge = a.is_active
-          ? '<span class="badge active">有効</span>'
-          : '<span class="badge inactive">無効</span>';
+          ? '<span class="badge ok">有効</span>'
+          : '<span class="badge off">無効</span>';
         const toggleLabel = a.is_active ? "無効化" : "有効化";
-        const toggleClass = a.is_active ? "danger" : "";
+        const toggleClass = a.is_active ? "secondary" : "";
         return `
           <tr>
-            <td>${a.login_id}</td>
+            <td><div class="name-cell"><span class="avatar">${(a.display_name || "?").trim().charAt(0)}</span>${a.display_name}</div></td>
+            <td class="pw">${a.login_id}</td>
             <td>${a.password_plain
               ? `<span class="pw">${a.password_plain}</span>`
               : '<span class="pw-unknown" title="PW再発行を押すと表示できます">不明</span>'}</td>
-            <td>${a.display_name}</td>
             <td>${a.group_name || "-"}</td>
             <td>${a.area || "-"}</td>
             <td>${a.phone_number || "-"}</td>
@@ -326,8 +283,8 @@ function renderTable() {
             <td>${badge}</td>
             <td>${formatDate(a.created_at)}</td>
             <td style="white-space:nowrap;">
-              <button type="button" class="btn small" data-action="edit" data-id="${a.id}" data-name="${a.display_name}" data-phone="${a.phone_number || ""}" data-station="${a.nearest_station || ""}" data-group="${a.group_name || ""}" data-area="${a.area || ""}">編集</button>
-              <button type="button" class="btn small" data-action="reset" data-id="${a.id}" data-name="${a.display_name}" data-login="${a.login_id}">PW再発行</button>
+              <button type="button" class="btn small secondary" data-action="edit" data-id="${a.id}" data-name="${a.display_name}" data-phone="${a.phone_number || ""}" data-station="${a.nearest_station || ""}" data-group="${a.group_name || ""}" data-area="${a.area || ""}">編集</button>
+              <button type="button" class="btn small secondary" data-action="reset" data-id="${a.id}" data-name="${a.display_name}" data-login="${a.login_id}">PW再発行</button>
               <button type="button" class="btn small ${toggleClass}" data-action="toggle" data-id="${a.id}" data-active="${a.is_active ? 0 : 1}">${toggleLabel}</button>
               <button type="button" class="btn small danger" data-action="delete" data-id="${a.id}" data-name="${a.display_name}" data-login="${a.login_id}">削除</button>
             </td>
@@ -482,153 +439,20 @@ tbody.addEventListener("click", async (e) => {
   }
 });
 
-// ===== エリア別メール通知 =====
-const TYPE_LABELS = { wakeup: "起床確認", checkin: "出勤確認", move: "移動確認", checkout: "退勤確認" };
-const ruleStatus = document.getElementById("ruleStatus");
-const ruleTable = document.getElementById("ruleTable");
-const ruleTbody = document.getElementById("ruleTbody");
-let notifyRules = [];
 
-async function notifyApi(body) {
-  const res = await fetch("../server/admin_api/notifications.php", {
-    method: "POST",
-    headers: { "Content-Type": "application/json" },
-    body: JSON.stringify(body),
-  });
-  const data = await res.json();
-  if (!res.ok || !data.ok) throw new Error(data.error || "HTTP " + res.status);
-  return data;
-}
-
-function setRuleStatus(text, isError) {
-  ruleStatus.textContent = text;
-  ruleStatus.classList.toggle("is-error", Boolean(isError));
-}
-
-function fillRuleForm(rule) {
-  document.getElementById("ruleArea").value = rule.area;
-  document.getElementById("ruleEmails").value = rule.emails;
-  document.querySelectorAll(".rule-type").forEach((cb) => {
-    cb.checked = rule.notify_types.includes(cb.value);
-  });
-}
-
-function renderRules() {
-  const areas = notifyRules.map((r) => r.area).sort();
-  renderGroupChips("ruleAreaChips", "ruleArea", areas);
-  if (notifyRules.length === 0) {
-    ruleTable.hidden = true;
-    return;
-  }
-  ruleTbody.innerHTML = notifyRules
-    .map((r) => `
-      <tr>
-        <td>${r.area}</td>
-        <td style="white-space:normal;">${r.emails}</td>
-        <td>${r.notify_types.map((t) => TYPE_LABELS[t] || t).join("・")}</td>
-        <td>
-          <button type="button" class="btn small" data-rule-action="edit" data-id="${r.id}">編集</button>
-          <button type="button" class="btn small danger" data-rule-action="delete" data-id="${r.id}" data-area="${r.area}">削除</button>
-        </td>
-      </tr>`)
-    .join("");
-  ruleTable.hidden = false;
-}
-
-async function loadRules() {
-  try {
-    const res = await fetch("../server/admin_api/notifications.php");
-    const data = await res.json();
-    if (!res.ok || !data.ok) throw new Error(data.error || "HTTP " + res.status);
-    notifyRules = data.rules || [];
-    renderRules();
-    if (allAccounts.length) updateGroupChips(allAccounts);
-  } catch (err) {
-    setRuleStatus("通知設定の読み込みに失敗しました: " + err.message + "(DBの更新がまだの可能性があります)", true);
-  }
-}
-
-document.getElementById("ruleSaveBtn").addEventListener("click", async () => {
-  const area = document.getElementById("ruleArea").value.trim();
-  const emails = document.getElementById("ruleEmails").value.trim();
-  const types = [...document.querySelectorAll(".rule-type:checked")].map((cb) => cb.value);
-  try {
-    await notifyApi({ action: "save", area, emails, notify_types: types });
-    setRuleStatus(`${area} の通知設定を保存しました`, false);
-    document.getElementById("ruleArea").value = "";
-    document.getElementById("ruleEmails").value = "";
-    loadRules();
-  } catch (err) {
-    setRuleStatus("保存に失敗しました: " + err.message, true);
-  }
-});
-
-document.getElementById("ruleTestBtn").addEventListener("click", async () => {
-  const emails = document.getElementById("ruleEmails").value.trim();
-  try {
-    setRuleStatus("送信中...", false);
-    await notifyApi({ action: "test", emails });
-    setRuleStatus("テストメールを送信しました。届いているか確認してください(迷惑メールフォルダも)", false);
-  } catch (err) {
-    setRuleStatus("テスト送信に失敗しました: " + err.message, true);
-  }
-});
-
-ruleTbody.addEventListener("click", async (e) => {
-  const btn = e.target.closest("button[data-rule-action]");
-  if (!btn) return;
-  const id = Number(btn.dataset.id);
-  if (btn.dataset.ruleAction === "edit") {
-    const rule = notifyRules.find((r) => r.id === id);
-    if (rule) fillRuleForm(rule);
-    return;
-  }
-  if (btn.dataset.ruleAction === "delete") {
-    if (!window.confirm(`${btn.dataset.area} の通知設定を削除しますか?`)) return;
-    try {
-      await notifyApi({ action: "delete", id });
-      loadRules();
-    } catch (err) {
-      setRuleStatus("削除に失敗しました: " + err.message, true);
-    }
-  }
-});
-
-document.getElementById("summaryPreviewBtn").addEventListener("click", async () => {
-  const pre = document.getElementById("summaryPreview");
-  try {
-    const res = await fetch("../server/admin_api/summary.php");
-    const data = await res.json();
-    if (!res.ok || !data.ok) throw new Error(data.error || "HTTP " + res.status);
-    if (data.summaries.length === 0) {
-      pre.textContent = "エリア別メール通知が設定されていないため、サマリーはありません。";
-    } else {
-      pre.textContent = data.summaries
-        .map((s) => `宛先: ${s.emails.join(", ")}\n件名: ${s.subject}\n\n${s.body}`)
-        .join("\n\n----------------------------------------\n\n");
-    }
-    pre.hidden = false;
-  } catch (err) {
-    setRuleStatus("プレビューの取得に失敗しました: " + err.message, true);
-  }
-});
-
-document.getElementById("summarySendBtn").addEventListener("click", async () => {
-  if (!window.confirm("本日の出勤状況サマリーを各エリアの宛先へ送信しますか?")) return;
-  try {
-    const res = await fetch("../server/admin_api/summary.php", { method: "POST" });
-    const data = await res.json();
-    if (!res.ok || !data.ok) throw new Error(data.error || "HTTP " + res.status);
-    const ok = data.results.filter((r) => r.sent).map((r) => r.area);
-    const ng = data.results.filter((r) => !r.sent).map((r) => r.area);
-    setRuleStatus(`送信: ${ok.join("、") || "なし"}${ng.length ? " / 失敗: " + ng.join("、") : ""}`, ng.length > 0);
-  } catch (err) {
-    setRuleStatus("送信に失敗しました: " + err.message, true);
-  }
-});
-
+// 新デザイン用: グループはセレクトで絞り込み、登録フォームは折りたたみ
+const groupSelect = document.getElementById("groupSelect");
+const _renderFilterBar = renderFilterBar;
+renderFilterBar = function () {
+  const names = [...new Set(allAccounts.map((a) => a.group_name || UNGROUPED))].sort();
+  groupSelect.innerHTML = '<option value="">全グループ</option>' + names.map((n) => `<option value="${n}">${n}</option>`).join("");
+  groupSelect.value = currentFilter();
+  document.getElementById("count").textContent = `${allAccounts.length}名`;
+};
+groupSelect.addEventListener("change", () => setFilter(groupSelect.value));
+document.getElementById("openCreate").addEventListener("click", () => { document.getElementById("createCard").hidden = false; document.getElementById("newName").focus(); });
+document.getElementById("closeCreate").addEventListener("click", () => { document.getElementById("createCard").hidden = true; });
 load();
-loadRules();
 </script>
 </body>
 </html>

@@ -6,182 +6,198 @@
 <title>本日の状況 | 勤怠管理</title>
 <link rel="stylesheet" href="style.css">
 </head>
-<body>
+<body data-page="today">
+<main class="main">
+  <div class="page-head">
+    <h1>本日の状況</h1>
+    <button type="button" class="link-btn" id="reloadBtn"><svg viewBox="0 0 24 24"><path d="M20 12a8 8 0 1 1-2.3-5.6M20 4v5h-5"/></svg>更新</button>
+  </div>
 
-<div class="app">
-  <header>
-    <div>
-      <span class="eyebrow">NEXT VISION Inc. / Admin</span>
-      <h1 id="pageTitle">本日の出勤状況</h1>
-    </div>
-    <nav>
-      <a href="index.html" class="active">本日の状況</a>
-      <a href="accounts.html">アカウント管理</a>
-    </nav>
-  </header>
+  <div class="toolbar">
+    <input type="date" id="dateInput" disabled title="本日のみ表示できます">
+    <select id="groupFilter"><option value="">全グループ</option></select>
+    <select id="areaFilter"><option value="">全エリア</option></select>
+    <span class="spacer"></span>
+    <a class="link-btn" href="notifications.html#summary"><svg viewBox="0 0 24 24"><rect x="3" y="5" width="18" height="14" rx="2"/><path d="M3 7l9 6 9-6"/></svg>出勤サマリー</a>
+  </div>
 
-  <div class="filter-bar" id="filterBar" hidden></div>
+  <div class="card stats">
+    <div class="stat"><div class="k">対象スタッフ</div><div class="v" id="statTotal">-</div></div>
+    <div class="stat"><div class="k">出勤済み</div><div class="v" id="statIn">-</div></div>
+    <div class="stat"><div class="k">出勤未打刻</div><div class="v" id="statNotIn">-</div></div>
+    <div class="stat"><div class="k">距離警告</div><div class="v warn" id="statWarn">-</div></div>
+  </div>
+
   <div class="status" id="status">読み込み中...</div>
 
-  <div id="groups"></div>
-</div>
+  <div class="card">
+    <div class="table-wrap">
+      <table>
+        <thead>
+          <tr>
+            <th>スタッフ</th>
+            <th>最新の打刻</th>
+            <th>交通費</th>
+            <th>最寄駅からの距離</th>
+            <th>詳細</th>
+          </tr>
+        </thead>
+        <tbody id="tbody"></tbody>
+      </table>
+    </div>
+    <div class="foot-note" id="footNote"></div>
+  </div>
+</main>
 
+<script src="shell.js"></script>
 <script>
 const TYPES = [
-  { key: "wakeup", label: "起床確認" },
-  { key: "checkin", label: "出勤確認" },
-  { key: "move", label: "移動確認" },
-  { key: "checkout", label: "退勤確認" },
+  { key: "wakeup", label: "起床" },
+  { key: "checkin", label: "出勤" },
+  { key: "move", label: "移動" },
+  { key: "checkout", label: "退勤" },
 ];
-
-function formatTime(iso) {
-  if (!iso) return "";
-  const d = new Date(iso.replace(" ", "T") + "Z");
-  return d.toLocaleTimeString("ja-JP", { hour: "2-digit", minute: "2-digit" });
-}
-
-function renderChip(entry, typeInfo) {
-  if (!entry) {
-    return `
-      <div class="status-chip empty">
-        <div class="status-chip-label">${typeInfo.label}</div>
-        <div class="status-chip-empty">未記録</div>
-      </div>`;
-  }
-  const img = entry.photo_url
-    ? `<img class="status-chip-photo" src="${entry.photo_url}" alt="">`
-    : '<div class="status-chip-photo placeholder"></div>';
-  const warn = entry.location_mismatch
-    ? '<div class="warn-badge">⚠ 最寄駅から離れています</div>'
-    : "";
-  const mapLink = entry.maps_url
-    ? `<a href="${entry.maps_url}" target="_blank" rel="noopener">地図</a>`
-    : "";
-  const tripParts = [];
-  if (entry.route) tripParts.push(entry.route);
-  if (entry.transport_method) tripParts.push(entry.transport_method);
-  if (entry.amount !== null && entry.amount !== undefined) {
-    tripParts.push(`&yen;${Number(entry.amount).toLocaleString("ja-JP")}`);
-  }
-  return `
-    <div class="status-chip ${entry.location_mismatch ? "mismatch" : ""}">
-      <div class="status-chip-label">${typeInfo.label}</div>
-      ${img}
-      <div class="status-chip-time">${formatTime(entry.time)}</div>
-      ${warn}
-      ${tripParts.length ? `<div class="status-chip-sub">${tripParts.join(" ・ ")}</div>` : ""}
-      ${mapLink ? `<div class="status-chip-sub">${mapLink}</div>` : ""}
-    </div>`;
-}
-
-function renderStaffCard(s) {
-  const primaryPhoto = (s.checkin && s.checkin.photo_url) || (s.wakeup && s.wakeup.photo_url) || null;
-  const photoHtml = primaryPhoto
-    ? `<img class="staff-photo" src="${primaryPhoto}" alt="">`
-    : '<div class="staff-photo placeholder"></div>';
-  const metaParts = [s.login_id];
-  if (s.area) metaParts.push(`エリア: ${s.area}`);
-  if (s.nearest_station) metaParts.push(`最寄駅: ${s.nearest_station}`);
-
-  return `
-    <div class="staff-card">
-      <div class="staff-card-head">
-        ${photoHtml}
-        <div>
-          <div class="staff-card-name">${s.display_name}</div>
-          <div class="staff-card-meta">${metaParts.join(" ・ ")}</div>
-        </div>
-      </div>
-      <div class="status-row">
-        ${TYPES.map((t) => renderChip(s[t.key], t)).join("")}
-      </div>
-    </div>`;
-}
-
 const FILTER_KEY = "attendance-admin-group-filter";
+const AREA_KEY = "attendance-admin-area-filter";
 const UNGROUPED = "グループ未設定";
 let allStaff = [];
+const openRows = new Set();
 
-function currentFilter() {
-  try { return localStorage.getItem(FILTER_KEY) || ""; } catch { return ""; }
-}
+function toDate(s) { return new Date(String(s).replace(" ", "T") + "Z"); }
+function fmtTime(s) { return toDate(s).toLocaleTimeString("ja-JP", { hour: "2-digit", minute: "2-digit" }); }
+function yen(n) { return "¥ " + Number(n).toLocaleString("ja-JP"); }
+function esc(s) { return String(s ?? "").replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c])); }
 
-function setFilter(value) {
-  try { localStorage.setItem(FILTER_KEY, value); } catch {}
-  renderFilterBar();
-  renderGroups();
-}
+function getPref(k) { try { return localStorage.getItem(k) || ""; } catch { return ""; } }
+function setPref(k, v) { try { localStorage.setItem(k, v); } catch {} }
 
-function renderFilterBar() {
-  const bar = document.getElementById("filterBar");
-  const names = [...new Set(allStaff.map((s) => s.group_name || UNGROUPED))].sort();
-  if (names.length === 0) { bar.hidden = true; return; }
-  const active = currentFilter();
-  const items = [{ value: "", label: "すべて" }, ...names.map((n) => ({ value: n, label: n }))];
-  bar.innerHTML = items
-    .map((i) => `<button type="button" class="filter-chip ${i.value === active ? "active" : ""}" data-value="${i.value}">${i.label}</button>`)
-    .join("");
-  bar.hidden = false;
-  bar.querySelectorAll(".filter-chip").forEach((b) =>
-    b.addEventListener("click", () => setFilter(b.dataset.value))
-  );
-}
-
-function renderGroups() {
-  const groupsEl = document.getElementById("groups");
-  const active = currentFilter();
-  const groups = new Map();
-  allStaff.forEach((s) => {
-    const key = s.group_name || UNGROUPED;
-    if (active && key !== active) return;
-    if (!groups.has(key)) groups.set(key, []);
-    groups.get(key).push(s);
+function latestOf(s) {
+  let latest = null;
+  TYPES.forEach((t) => {
+    const e = s[t.key];
+    if (e && (!latest || toDate(e.time) > toDate(latest.entry.time))) latest = { type: t, entry: e };
   });
+  return latest;
+}
 
-  if (groups.size === 0) {
-    groupsEl.innerHTML = '<div class="status">該当するスタッフがいません</div>';
+function filtered() {
+  const g = getPref(FILTER_KEY);
+  const a = getPref(AREA_KEY);
+  return allStaff.filter((s) => (!g || (s.group_name || UNGROUPED) === g) && (!a || (s.area || "") === a));
+}
+
+function renderFilters() {
+  const gSel = document.getElementById("groupFilter");
+  const aSel = document.getElementById("areaFilter");
+  const groups = [...new Set(allStaff.map((s) => s.group_name || UNGROUPED))].sort();
+  const areas = [...new Set(allStaff.map((s) => s.area).filter(Boolean))].sort();
+  gSel.innerHTML = '<option value="">全グループ</option>' + groups.map((g) => `<option value="${esc(g)}">${esc(g)}</option>`).join("");
+  aSel.innerHTML = '<option value="">全エリア</option>' + areas.map((g) => `<option value="${esc(g)}">${esc(g)}</option>`).join("");
+  gSel.value = getPref(FILTER_KEY);
+  aSel.value = getPref(AREA_KEY);
+  if (gSel.value !== getPref(FILTER_KEY)) setPref(FILTER_KEY, "");
+  if (aSel.value !== getPref(AREA_KEY)) setPref(AREA_KEY, "");
+}
+document.getElementById("groupFilter").addEventListener("change", (e) => { setPref(FILTER_KEY, e.target.value); render(); });
+document.getElementById("areaFilter").addEventListener("change", (e) => { setPref(AREA_KEY, e.target.value); render(); });
+
+function detailChip(t, e, mc) {
+  if (!e) return `<div class="detail-chip empty"><div class="t">${t.label}</div>未記録</div>`;
+  const parts = [];
+  if (e.transport_method) parts.push(esc(e.transport_method));
+  if (e.route) parts.push(esc(e.route));
+  if (e.amount !== null && e.amount !== undefined) parts.push(yen(e.amount));
+  return `
+    <div class="detail-chip">
+      <div class="t">${t.label}${t.key === "move" && mc > 1 ? `(${mc}回)` : ""}</div>
+      ${e.photo_url ? `<a href="${e.photo_url}" target="_blank" rel="noopener"><img src="${e.photo_url}" alt="" loading="lazy"></a>` : ""}
+      <div class="time">${fmtTime(e.time)}</div>
+      ${parts.length ? `<div class="s">${parts.join(" ・ ")}</div>` : ""}
+      ${e.address ? `<div class="s">${esc(e.address)}</div>` : ""}
+      ${e.maps_url ? `<div class="s"><a href="${e.maps_url}" target="_blank" rel="noopener">地図で見る</a></div>` : ""}
+      ${e.location_mismatch ? '<div class="warn">⚠ 最寄駅から離れています</div>' : ""}
+    </div>`;
+}
+
+function render() {
+  const rows = filtered();
+  const tbody = document.getElementById("tbody");
+  const inCount = rows.filter((s) => s.checkin).length;
+  const warnCount = rows.filter((s) => TYPES.some((t) => s[t.key] && s[t.key].location_mismatch)).length;
+  document.getElementById("statTotal").textContent = rows.length;
+  document.getElementById("statIn").textContent = inCount;
+  document.getElementById("statNotIn").textContent = rows.length - inCount;
+  document.getElementById("statWarn").textContent = warnCount;
+
+  if (rows.length === 0) {
+    tbody.innerHTML = '<tr><td colspan="5" class="muted">該当するスタッフがいません</td></tr>';
+    document.getElementById("footNote").textContent = "";
     return;
   }
-
-  groupsEl.innerHTML = [...groups.entries()]
-    .map(
-        ([groupName, members]) => `
-          <section class="group-section">
-            <h2 class="group-title">${groupName}</h2>
-            <div class="staff-grid">
-              ${members.map(renderStaffCard).join("")}
-            </div>
-          </section>`
-    )
-    .join("");
+  // 未打刻を上、打刻済みは最新時刻の古い順
+  const sorted = [...rows].sort((a, b) => {
+    const la = latestOf(a), lb = latestOf(b);
+    if (!la && !lb) return a.display_name.localeCompare(b.display_name, "ja");
+    if (!la) return -1;
+    if (!lb) return 1;
+    return toDate(la.entry.time) - toDate(lb.entry.time);
+  });
+  let total = 0;
+  tbody.innerHTML = sorted.map((s) => {
+    const latest = latestOf(s);
+    const photo = (s.checkin && s.checkin.photo_url) || (latest && latest.entry.photo_url) || null;
+    const amount = TYPES.reduce((sum, t) => sum + (s[t.key] && s[t.key].amount ? Number(s[t.key].amount) : 0), 0);
+    total += s.checkin ? 1 : 0;
+    const warn = TYPES.some((t) => s[t.key] && s[t.key].location_mismatch);
+    const open = openRows.has(s.login_id);
+    const meta = [s.group_name || UNGROUPED, s.area].filter(Boolean).join(" ・ ");
+    return `
+      <tr class="clickable" data-login="${esc(s.login_id)}">
+        <td><div class="name-cell">
+          ${photo ? `<img class="thumb" src="${photo}" alt="">` : '<span class="thumb ph"><svg viewBox="0 0 24 24"><circle cx="12" cy="8" r="4"/><path d="M4 21a8 8 0 0 1 16 0"/></svg></span>'}
+          <div>${esc(s.display_name)}<div class="sub">${esc(meta)}</div></div>
+        </div></td>
+        <td>${latest ? `<strong>${latest.type.label}</strong>&nbsp;&nbsp;${fmtTime(latest.entry.time)}` : '<span class="badge off">未打刻</span>'}</td>
+        <td>${amount ? yen(amount) : '<span class="muted">—</span>'}</td>
+        <td>${warn ? '<span class="badge warn">⚠ 最寄駅から離れています</span>' : latest ? '<span class="badge ok">範囲内</span>' : '<span class="muted">—</span>'}</td>
+        <td>${latest ? `<span class="link-btn">${open ? "閉じる" : "地図・詳細"}</span>` : '<span class="muted">—</span>'}</td>
+      </tr>
+      ${open ? `<tr class="detail-row"><td colspan="5"><div class="detail-grid">${TYPES.map((t) => detailChip(t, s[t.key], s.move_count || 0)).join("")}</div></td></tr>` : ""}`;
+  }).join("");
+  const recordCount = rows.reduce((n, s) => n + TYPES.reduce((m, t) => m + (s[t.key] ? (t.key === "move" ? (s.move_count || 1) : 1) : 0), 0), 0);
+  document.getElementById("footNote").textContent = `本日の記録 ${recordCount}件`;
 }
+
+document.getElementById("tbody").addEventListener("click", (e) => {
+  const tr = e.target.closest("tr.clickable");
+  if (!tr) return;
+  const id = tr.dataset.login;
+  if (openRows.has(id)) openRows.delete(id); else openRows.add(id);
+  render();
+});
 
 async function load() {
   const statusEl = document.getElementById("status");
+  statusEl.textContent = "読み込み中...";
+  statusEl.classList.remove("is-error");
   try {
-    const res = await fetch("../server/admin_api/today.php");
+    const res = await fetch("../server/admin_api/today.php", { cache: "no-store" });
     if (!res.ok) throw new Error("HTTP " + res.status);
     const data = await res.json();
     if (!data.ok) throw new Error(data.error || "unknown error");
-
-    document.getElementById("pageTitle").textContent = `本日の出勤状況(${data.date})`;
-
-    if (data.staff.length === 0) {
-      statusEl.textContent = "有効なスタッフアカウントがありません。アカウント管理から発行してください。";
-      return;
-    }
-
+    document.getElementById("dateInput").value = data.date;
     allStaff = data.staff;
-    renderFilterBar();
-    renderGroups();
-    statusEl.textContent = "";
+    renderFilters();
+    render();
+    statusEl.textContent = allStaff.length === 0 ? "有効なスタッフアカウントがありません。「スタッフ」から発行してください。" : "";
   } catch (err) {
     statusEl.textContent = "読み込みに失敗しました: " + err.message;
     statusEl.classList.add("is-error");
   }
 }
-
+document.getElementById("reloadBtn").addEventListener("click", load);
 load();
+setInterval(load, 5 * 60 * 1000);
 </script>
 </body>
 </html>

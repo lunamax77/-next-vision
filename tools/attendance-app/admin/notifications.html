@@ -1,0 +1,224 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>通知・サマリー | 勤怠管理</title>
+<link rel="stylesheet" href="style.css">
+</head>
+<body data-page="notify">
+<main class="main">
+  <div class="page-head">
+    <h1>通知・サマリー</h1>
+  </div>
+
+  <div class="card card-pad" style="margin-bottom:16px">
+    <h2 style="margin:0 0 6px;font-size:16px">エリア別メール通知</h2>
+    <p class="note">スタッフに設定した「エリア」ごとに、打刻があったときメールを送る宛先を登録します。エリアが未設定のスタッフは通知されません。</p>
+    <div class="form-grid">
+      <div class="field">
+        <label for="ruleArea">エリア名 <span class="req">*</span></label>
+        <input type="text" id="ruleArea" placeholder="関西">
+        <div class="group-chips" id="ruleAreaChips"></div>
+      </div>
+      <div class="field" style="grid-column:span 2">
+        <label for="ruleEmails">通知先メールアドレス <span class="req">*</span>(複数はカンマ区切り)</label>
+        <input type="text" id="ruleEmails" placeholder="kansai@example.com, manager@example.com">
+      </div>
+    </div>
+    <div class="field" style="margin-top:14px">
+      <label>通知する種別</label>
+      <div class="type-checks">
+        <label><input type="checkbox" class="rule-type" value="wakeup" checked> 起床確認</label>
+        <label><input type="checkbox" class="rule-type" value="checkin" checked> 出勤確認</label>
+        <label><input type="checkbox" class="rule-type" value="move" checked> 移動確認</label>
+        <label><input type="checkbox" class="rule-type" value="checkout" checked> 退勤確認</label>
+      </div>
+    </div>
+    <div style="display:flex;gap:10px;margin-top:16px;flex-wrap:wrap">
+      <button type="button" class="btn" id="ruleSaveBtn">保存</button>
+      <button type="button" class="btn secondary" id="ruleTestBtn">テストメール送信</button>
+    </div>
+    <div class="status" id="ruleStatus" style="margin-top:12px"></div>
+    <div class="table-wrap">
+      <table id="ruleTable" hidden>
+        <thead>
+          <tr><th>エリア</th><th>通知先</th><th>種別</th><th>操作</th></tr>
+        </thead>
+        <tbody id="ruleTbody"></tbody>
+      </table>
+    </div>
+  </div>
+
+  <div class="card card-pad" id="summary">
+    <h2 style="margin:0 0 6px;font-size:16px">出勤状況サマリー</h2>
+    <p class="note">9:00〜11:00の出勤を15分刻みにまとめたメールです。毎日11時台に各エリアの宛先へ自動送信されます。ここでは内容の確認と手動送信ができます。</p>
+    <div style="display:flex;gap:10px;flex-wrap:wrap">
+      <button type="button" class="btn secondary" id="summaryPreviewBtn">本日のサマリーをプレビュー</button>
+      <button type="button" class="btn" id="summarySendBtn">今すぐ送信</button>
+    </div>
+    <pre class="summary-preview" id="summaryPreview" hidden style="margin-top:14px"></pre>
+  </div>
+</main>
+
+<script src="shell.js"></script>
+<script>
+
+function renderGroupChips(containerId, inputId, groups) {
+  const container = document.getElementById(containerId);
+  const input = document.getElementById(inputId);
+  container.innerHTML = groups.map((g) => `<button type="button" class="group-chip" data-group="${g}">${g}</button>`).join("");
+  container.querySelectorAll(".group-chip").forEach((chip) => chip.addEventListener("click", () => { input.value = chip.dataset.group; }));
+}
+const allAccounts = [];
+function updateGroupChips() {}
+// ===== エリア別メール通知 =====
+const TYPE_LABELS = { wakeup: "起床確認", checkin: "出勤確認", move: "移動確認", checkout: "退勤確認" };
+const ruleStatus = document.getElementById("ruleStatus");
+const ruleTable = document.getElementById("ruleTable");
+const ruleTbody = document.getElementById("ruleTbody");
+let notifyRules = [];
+
+async function notifyApi(body) {
+  const res = await fetch("../server/admin_api/notifications.php", {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify(body),
+  });
+  const data = await res.json();
+  if (!res.ok || !data.ok) throw new Error(data.error || "HTTP " + res.status);
+  return data;
+}
+
+function setRuleStatus(text, isError) {
+  ruleStatus.textContent = text;
+  ruleStatus.classList.toggle("is-error", Boolean(isError));
+}
+
+function fillRuleForm(rule) {
+  document.getElementById("ruleArea").value = rule.area;
+  document.getElementById("ruleEmails").value = rule.emails;
+  document.querySelectorAll(".rule-type").forEach((cb) => {
+    cb.checked = rule.notify_types.includes(cb.value);
+  });
+}
+
+function renderRules() {
+  const areas = notifyRules.map((r) => r.area).sort();
+  renderGroupChips("ruleAreaChips", "ruleArea", areas);
+  if (notifyRules.length === 0) {
+    ruleTable.hidden = true;
+    return;
+  }
+  ruleTbody.innerHTML = notifyRules
+    .map((r) => `
+      <tr>
+        <td>${r.area}</td>
+        <td style="white-space:normal;">${r.emails}</td>
+        <td>${r.notify_types.map((t) => TYPE_LABELS[t] || t).join("・")}</td>
+        <td>
+          <button type="button" class="btn small secondary" data-rule-action="edit" data-id="${r.id}">編集</button>
+          <button type="button" class="btn small danger" data-rule-action="delete" data-id="${r.id}" data-area="${r.area}">削除</button>
+        </td>
+      </tr>`)
+    .join("");
+  ruleTable.hidden = false;
+}
+
+async function loadRules() {
+  try {
+    const res = await fetch("../server/admin_api/notifications.php");
+    const data = await res.json();
+    if (!res.ok || !data.ok) throw new Error(data.error || "HTTP " + res.status);
+    notifyRules = data.rules || [];
+    renderRules();
+    if (allAccounts.length) updateGroupChips(allAccounts);
+  } catch (err) {
+    setRuleStatus("通知設定の読み込みに失敗しました: " + err.message + "(DBの更新がまだの可能性があります)", true);
+  }
+}
+
+document.getElementById("ruleSaveBtn").addEventListener("click", async () => {
+  const area = document.getElementById("ruleArea").value.trim();
+  const emails = document.getElementById("ruleEmails").value.trim();
+  const types = [...document.querySelectorAll(".rule-type:checked")].map((cb) => cb.value);
+  try {
+    await notifyApi({ action: "save", area, emails, notify_types: types });
+    setRuleStatus(`${area} の通知設定を保存しました`, false);
+    document.getElementById("ruleArea").value = "";
+    document.getElementById("ruleEmails").value = "";
+    loadRules();
+  } catch (err) {
+    setRuleStatus("保存に失敗しました: " + err.message, true);
+  }
+});
+
+document.getElementById("ruleTestBtn").addEventListener("click", async () => {
+  const emails = document.getElementById("ruleEmails").value.trim();
+  try {
+    setRuleStatus("送信中...", false);
+    await notifyApi({ action: "test", emails });
+    setRuleStatus("テストメールを送信しました。届いているか確認してください(迷惑メールフォルダも)", false);
+  } catch (err) {
+    setRuleStatus("テスト送信に失敗しました: " + err.message, true);
+  }
+});
+
+ruleTbody.addEventListener("click", async (e) => {
+  const btn = e.target.closest("button[data-rule-action]");
+  if (!btn) return;
+  const id = Number(btn.dataset.id);
+  if (btn.dataset.ruleAction === "edit") {
+    const rule = notifyRules.find((r) => r.id === id);
+    if (rule) fillRuleForm(rule);
+    return;
+  }
+  if (btn.dataset.ruleAction === "delete") {
+    if (!window.confirm(`${btn.dataset.area} の通知設定を削除しますか?`)) return;
+    try {
+      await notifyApi({ action: "delete", id });
+      loadRules();
+    } catch (err) {
+      setRuleStatus("削除に失敗しました: " + err.message, true);
+    }
+  }
+});
+
+document.getElementById("summaryPreviewBtn").addEventListener("click", async () => {
+  const pre = document.getElementById("summaryPreview");
+  try {
+    const res = await fetch("../server/admin_api/summary.php");
+    const data = await res.json();
+    if (!res.ok || !data.ok) throw new Error(data.error || "HTTP " + res.status);
+    if (data.summaries.length === 0) {
+      pre.textContent = "エリア別メール通知が設定されていないため、サマリーはありません。";
+    } else {
+      pre.textContent = data.summaries
+        .map((s) => `宛先: ${s.emails.join(", ")}\n件名: ${s.subject}\n\n${s.body}`)
+        .join("\n\n----------------------------------------\n\n");
+    }
+    pre.hidden = false;
+  } catch (err) {
+    setRuleStatus("プレビューの取得に失敗しました: " + err.message, true);
+  }
+});
+
+document.getElementById("summarySendBtn").addEventListener("click", async () => {
+  if (!window.confirm("本日の出勤状況サマリーを各エリアの宛先へ送信しますか?")) return;
+  try {
+    const res = await fetch("../server/admin_api/summary.php", { method: "POST" });
+    const data = await res.json();
+    if (!res.ok || !data.ok) throw new Error(data.error || "HTTP " + res.status);
+    const ok = data.results.filter((r) => r.sent).map((r) => r.area);
+    const ng = data.results.filter((r) => !r.sent).map((r) => r.area);
+    setRuleStatus(`送信: ${ok.join("、") || "なし"}${ng.length ? " / 失敗: " + ng.join("、") : ""}`, ng.length > 0);
+  } catch (err) {
+    setRuleStatus("送信に失敗しました: " + err.message, true);
+  }
+});
+
+loadRules();
+
+</script>
+</body>
+</html>
