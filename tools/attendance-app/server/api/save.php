@@ -53,6 +53,12 @@ $transportMethod = isset($input['transport_method']) && $input['transport_method
     ? trim((string)$input['transport_method']) : null;
 $route = isset($input['route']) && $input['route'] !== null ? trim((string)$input['route']) : null;
 $amount = isset($input['amount']) && $input['amount'] !== null ? (int)$input['amount'] : null;
+// 入店前のルール確認(出勤確認のみ。確認した項目の配列が送られてくる)
+$rulesConfirmed = null;
+if (isset($input['rules_confirmed']) && is_array($input['rules_confirmed']) && count($input['rules_confirmed']) > 0) {
+    $rulesConfirmed = implode(' / ', array_map(static fn($v) => trim((string)$v), $input['rules_confirmed']));
+    $rulesConfirmed = mb_substr($rulesConfirmed, 0, 500);
+}
 if ($transportMethod === '') $transportMethod = null;
 if ($route === '') $route = null;
 
@@ -186,16 +192,8 @@ try {
     if (!$hasClientIdColumn) {
         $clientId = null;
     }
-    $stmt = $pdo->prepare(
-        $hasClientIdColumn
-        ? 'INSERT INTO attendance_records (login_id, client_id, staff_name, type, label, transport_method, route, amount, recorded_at, lat, lng, address, accuracy_m, photo_path, location_mismatch)
-         VALUES (:login_id, :client_id, :staff_name, :type, :label, :transport_method, :route, :amount, :recorded_at, :lat, :lng, :address, :accuracy_m, :photo_path, :location_mismatch)'
-        : 'INSERT INTO attendance_records (login_id, staff_name, type, label, transport_method, route, amount, recorded_at, lat, lng, address, accuracy_m, photo_path, location_mismatch)
-         VALUES (:login_id, :staff_name, :type, :label, :transport_method, :route, :amount, :recorded_at, :lat, :lng, :address, :accuracy_m, :photo_path, :location_mismatch)'
-    );
     $params = [
         'login_id' => $loginId,
-        'client_id' => $clientId,
         'staff_name' => $staffName,
         'type' => $type,
         'label' => $label,
@@ -210,22 +208,30 @@ try {
         'photo_path' => $photoPath,
         'location_mismatch' => $locationMismatch ? 1 : 0,
     ];
-    if (!$hasClientIdColumn) {
-        unset($params['client_id']);
+    // 後から追加した列(DB更新がまだの環境では無い可能性がある)。失敗したら外して登録し直す
+    $optional = [];
+    if ($hasClientIdColumn) {
+        $optional['client_id'] = $clientId;
     }
+    $optional['rules_confirmed'] = $rulesConfirmed;
+
+    $insert = static function (PDO $pdo, array $base, array $opt): void {
+        $all = $base + $opt;
+        $cols = array_keys($all);
+        $sql = 'INSERT INTO attendance_records (' . implode(', ', $cols) . ') VALUES (:' . implode(', :', $cols) . ')';
+        $pdo->prepare($sql)->execute($all);
+    };
     try {
-        $stmt->execute($params);
+        $insert($pdo, $params, $optional);
     } catch (Throwable $e) {
-        if (!$hasClientIdColumn) {
+        if (count($optional) === 0) {
             throw $e;
         }
-        // client_id 列が無いDBだった場合は旧形式で登録し直す
-        unset($params['client_id']);
-        $stmt = $pdo->prepare(
-            'INSERT INTO attendance_records (login_id, staff_name, type, label, transport_method, route, amount, recorded_at, lat, lng, address, accuracy_m, photo_path, location_mismatch)
-             VALUES (:login_id, :staff_name, :type, :label, :transport_method, :route, :amount, :recorded_at, :lat, :lng, :address, :accuracy_m, :photo_path, :location_mismatch)'
-        );
-        $stmt->execute($params);
+        try {
+            $insert($pdo, $params, array_intersect_key($optional, ['client_id' => 1]));
+        } catch (Throwable $e2) {
+            $insert($pdo, $params, []);
+        }
     }
     $id = (int)$pdo->lastInsertId();
 } catch (Throwable $e) {
@@ -258,6 +264,7 @@ if (!empty($config['google']['enabled'])) {
             $accuracy,
             $photoUrl,
             $locationMismatch ? '⚠ 最寄駅から離れています' : '',
+            $rulesConfirmed !== null ? '確認済' : '',
         ]);
         $sheetSynced = true;
         $pdo->prepare('UPDATE attendance_records SET sheet_synced = 1 WHERE id = :id')
@@ -297,6 +304,7 @@ if ($area !== '') {
                 'maps_url' => $mapsUrl,
                 'photo_url' => $photoUrl,
                 'location_mismatch' => $locationMismatch,
+                'rules_confirmed' => $rulesConfirmed,
                 'admin_url' => $config['admin_url'] ?? (rtrim(dirname($config['uploads_url_base'], 2), '/') . '/admin/'),
             ]);
             $from = $config['notify_from'] ?? ('attendance@' . ($_SERVER['SERVER_NAME'] ?? 'localhost'));

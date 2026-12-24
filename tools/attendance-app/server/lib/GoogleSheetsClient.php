@@ -89,7 +89,25 @@ class GoogleSheetsClient
         $lastRow = $nextRow + count($rows) - 1;
         $this->ensureRows($accessToken, $lastRow);
 
-        $range = sprintf('%s!A%d:%s%d', $this->sheetName, $nextRow, $this->lastColumn, $lastRow);
+        // 列数は実際の行の幅から決める(設定の範囲より列が増えても書けるように)
+        $width = 0;
+        foreach ($rows as $r) {
+            $width = max($width, count($r));
+        }
+        $lastColumn = $this->lastColumn;
+        if ($width > 0) {
+            $n = $width;
+            $col = '';
+            while ($n > 0) {
+                $n--;
+                $col = chr(65 + ($n % 26)) . $col;
+                $n = intdiv($n, 26);
+            }
+            if (strlen($col) > strlen($lastColumn) || (strlen($col) === strlen($lastColumn) && $col > $lastColumn)) {
+                $lastColumn = $col;
+            }
+        }
+        $range = sprintf('%s!A%d:%s%d', $this->sheetName, $nextRow, $lastColumn, $lastRow);
         $url = sprintf(
             'https://sheets.googleapis.com/v4/spreadsheets/%s/values/%s?valueInputOption=USER_ENTERED',
             rawurlencode($this->spreadsheetId),

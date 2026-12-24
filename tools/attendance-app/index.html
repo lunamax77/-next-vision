@@ -209,6 +209,14 @@
     margin-bottom:8px;
   }
   .extra-box .field label .req{color:var(--danger);text-transform:none;letter-spacing:0;}
+  .rules-list{display:flex;flex-direction:column;gap:8px;}
+  .rule-item{
+    display:flex;align-items:flex-start;gap:10px;
+    padding:10px 12px;border:1px solid var(--border,#ddd);border-radius:10px;
+    font-size:14px;line-height:1.4;text-transform:none;letter-spacing:0;color:inherit;
+    cursor:pointer;
+  }
+  .rule-item input{width:20px;height:20px;flex-shrink:0;margin:1px 0 0;accent-color:var(--accent,#2563eb);}
   .route-row{display:flex;align-items:center;gap:8px;}
   .route-row input{flex:1;min-width:0;}
   .route-arrow{color:var(--text-faint);font-size:14px;flex-shrink:0;}
@@ -491,6 +499,14 @@
     <div class="field">
       <label for="amountInput">金額(円) <span class="req">*</span></label>
       <input type="number" id="amountInput" inputmode="numeric" min="0" placeholder="例: 500">
+    </div>
+    <div class="field" id="rulesField" hidden>
+      <label>入店前のルール確認 <span class="req">*</span>(すべてにチェック)</label>
+      <div class="rules-list" id="rulesList">
+        <label class="rule-item"><input type="checkbox" class="rule-check" value="ヤマダ販路での喫煙は敷地外かつ稼働前後である"><span>ヤマダ販路での喫煙は敷地外かつ稼働前後である</span></label>
+        <label class="rule-item"><input type="checkbox" class="rule-check" value="イオンモールの駐車場を使うことはNG"><span>イオンモールの駐車場を使うことはNG</span></label>
+        <label class="rule-item"><input type="checkbox" class="rule-check" value="イオンモールのトイレや喫煙は使用できない"><span>イオンモールのトイレや喫煙は使用できない</span></label>
+      </div>
     </div>
     <div class="status" id="extraStatus"></div>
     <button type="button" class="extra-next" id="extraNext">位置情報・撮影へ進む</button>

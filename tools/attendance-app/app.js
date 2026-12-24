@@ -452,6 +452,12 @@ async function loadHistory() {
 }
 
 const TYPES_WITH_TIME = ["checkin", "checkout"];
+// 入店(出勤確認)前に必ず確認してもらうルール。チェック状況は rulesField 内のチェックボックスで持つ
+const TYPES_WITH_RULES = ["checkin"];
+const rulesField = document.getElementById("rulesField");
+function ruleChecks() {
+  return Array.from(document.querySelectorAll("#rulesList .rule-check"));
+}
 const timeField = document.getElementById("timeField");
 const timeHourSelect = document.getElementById("timeHour");
 const timeMinuteSelect = document.getElementById("timeMinute");
@@ -489,6 +495,8 @@ function openExtraForm(type, label) {
   extraTitle.textContent = label;
   timeField.hidden = !TYPES_WITH_TIME.includes(type);
   if (!timeField.hidden) setTimePickerToNow();
+  rulesField.hidden = !TYPES_WITH_RULES.includes(type);
+  ruleChecks().forEach((c) => { c.checked = false; });
   transportMethodInput.value = "";
   routeFromInput.value = (session && session.nearest_station) || "";
   routeToInput.value = "";
@@ -519,11 +527,23 @@ extraNext.addEventListener("click", () => {
     return;
   }
 
+  let rulesConfirmed = null;
+  if (!rulesField.hidden) {
+    const checks = ruleChecks();
+    if (checks.some((c) => !c.checked)) {
+      extraStatusEl.textContent = "入店前のルール確認にすべてチェックしてください";
+      extraStatusEl.classList.add("is-error");
+      return;
+    }
+    rulesConfirmed = checks.map((c) => c.value);
+  }
+
   const extra = {
     transportMethod,
     route,
     amount: Number(amount),
     recordTime: selectedRecordTime().toISOString(),
+    rulesConfirmed,
   };
   extraBox.hidden = true;
   openCamera(pendingType, pendingLabel, extra);
@@ -620,6 +640,7 @@ function addEntry(type, label, location, photo, extra) {
     transportMethod: extra ? extra.transportMethod : null,
     route: extra ? extra.route : null,
     amount: extra ? extra.amount : null,
+    rulesConfirmed: extra && extra.rulesConfirmed ? extra.rulesConfirmed : null,
     clientId: (window.crypto && crypto.randomUUID) ? crypto.randomUUID() : (Date.now().toString(36) + Math.random().toString(36).slice(2)),
     synced: false,
   };
@@ -664,6 +685,7 @@ async function syncEntry(entry) {
         transport_method: entry.transportMethod,
         route: entry.route,
         amount: entry.amount,
+        rules_confirmed: entry.rulesConfirmed || null,
         client_id: entry.clientId || null,
       }),
     });

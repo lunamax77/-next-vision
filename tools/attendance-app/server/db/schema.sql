@@ -36,6 +36,7 @@ CREATE TABLE IF NOT EXISTS attendance_records (
   accuracy_m INT NULL,
   photo_path VARCHAR(255) NULL,     -- サーバー上の保存パス
   location_mismatch TINYINT(1) NOT NULL DEFAULT 0, -- 出勤確認時、登録した最寄駅から離れている場合1
+  rules_confirmed VARCHAR(500) NULL,  -- 入店前のルール確認(出勤確認時に確認した項目。NULL=未確認/対象外)
   sheet_synced TINYINT(1) NOT NULL DEFAULT 0,
   created_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP,
   PRIMARY KEY (id),

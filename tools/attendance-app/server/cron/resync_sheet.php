@@ -39,10 +39,17 @@ if (empty($config['google']['enabled'])) {
 }
 
 $pdo = attendance_db($config);
-$rows = $pdo->query(
-    'SELECT id, staff_name, label, transport_method, route, amount, recorded_at, lat, lng, address, accuracy_m, photo_path, location_mismatch
-     FROM attendance_records WHERE sheet_synced = 0 ORDER BY recorded_at ASC, id ASC'
-)->fetchAll();
+$baseCols = 'id, staff_name, label, transport_method, route, amount, recorded_at, lat, lng, address, accuracy_m, photo_path, location_mismatch';
+try {
+    $rows = $pdo->query(
+        "SELECT $baseCols, rules_confirmed FROM attendance_records WHERE sheet_synced = 0 ORDER BY recorded_at ASC, id ASC"
+    )->fetchAll();
+} catch (Throwable $e) {
+    // rules_confirmed 列がまだ無いDB
+    $rows = $pdo->query(
+        "SELECT $baseCols FROM attendance_records WHERE sheet_synced = 0 ORDER BY recorded_at ASC, id ASC"
+    )->fetchAll();
+}
 
 echo 'unsynced records: ' . count($rows) . "\n";
 if (count($rows) === 0) {
@@ -69,6 +76,7 @@ foreach ($rows as $r) {
         $r['accuracy_m'] !== null ? (int)$r['accuracy_m'] : null,
         $r['photo_path'] ? $uploadsBase . '/' . $r['photo_path'] : null,
         (int)$r['location_mismatch'] === 1 ? '⚠ 最寄駅から離れています' : '',
+        !empty($r['rules_confirmed']) ? '確認済' : '',
     ];
     $ids[] = (int)$r['id'];
 }

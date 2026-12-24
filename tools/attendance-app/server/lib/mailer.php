@@ -65,6 +65,9 @@ function build_attendance_mail(array $info): array
         $lines[] = '経路: ' . ($info['route'] ?? '-');
         $lines[] = '金額: ' . ($info['amount'] !== null ? number_format((int)$info['amount']) . '円' : '-');
     }
+    if (!empty($info['rules_confirmed'])) {
+        $lines[] = 'ルール確認: 済(' . $info['rules_confirmed'] . ')';
+    }
     if ($info['address'] !== null) {
         $lines[] = '住所: ' . $info['address'];
     }
