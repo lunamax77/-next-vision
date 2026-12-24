@@ -1,0 +1,4 @@
+# サーバー内部のログ・設定・鍵は HTTP で配信しない。PHP/CRON の読み書きには影響しない。
+<FilesMatch "(?i)^(.*\.log(\..*)?|config(\.example)?\.php|google-service-account\.json|\.deployed_sha|\.security_state\.json|\.sheets\.lock)$">
+  Require all denied
+</FilesMatch>

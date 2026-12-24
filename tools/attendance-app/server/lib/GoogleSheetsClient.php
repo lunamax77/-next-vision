@@ -56,30 +56,30 @@ class GoogleSheetsClient
         if (count($rows) === 0) {
             return;
         }
-        $accessToken = $this->fetchAccessToken();
-        $this->resolveSheetName($accessToken);
+        $this->withSheetLock(function (string $accessToken) use ($rows): void {
+            $this->writeRows($accessToken, $rows);
+        });
+    }
 
-        // 同時打刻による行の上書きを防ぐロック(最大20秒待つ)
-        $lockPath = __DIR__ . '/../.sheets.lock';
-        $lock = @fopen($lockPath, 'c');
-        $locked = false;
-        if ($lock) {
-            for ($i = 0; $i < 200 && !$locked; $i++) {
-                $locked = flock($lock, LOCK_EX | LOCK_NB);
-                if (!$locked) {
-                    usleep(100000);
-                }
-            }
+    /** 行の検索から更新・削除まで、追記と同じロックを保持する。 */
+    private function withSheetLock(callable $operation)
+    {
+        $accessToken = $this->fetchAccessToken();
+        $lock = @fopen(__DIR__ . '/../.sheets.lock', 'c');
+        if (!$lock) {
+            throw new RuntimeException('cannot open sheets lock');
         }
         try {
-            $this->writeRows($accessToken, $rows);
-        } finally {
-            if ($lock) {
-                if ($locked) {
-                    flock($lock, LOCK_UN);
+            for ($i = 0; $i < 200; $i++) {
+                if (flock($lock, LOCK_EX | LOCK_NB)) {
+                    $this->resolveSheetName($accessToken);
+                    return $operation($accessToken);
                 }
-                fclose($lock);
+                usleep(100000);
             }
+            throw new RuntimeException('sheets lock timeout');
+        } finally {
+            fclose($lock); // ロックも解放
         }
     }
 
@@ -143,39 +143,41 @@ class GoogleSheetsClient
      */
     public function updateRowByKey(string $timeJst, string $name, string $label, array $values): bool
     {
-        $accessToken = $this->fetchAccessToken();
-        $this->resolveSheetName($accessToken);
-        $row = $this->findRowByKey($accessToken, $timeJst, $name, $label);
-        if ($row === null) {
-            return false;
-        }
-        $n = count($values);
-        $col = '';
-        $k = $n;
-        while ($k > 0) { $k--; $col = chr(65 + ($k % 26)) . $col; $k = intdiv($k, 26); }
-        $range = sprintf('%s!A%d:%s%d', $this->sheetName, $row, $col, $row);
-        $this->request('PUT', sprintf(
-            'https://sheets.googleapis.com/v4/spreadsheets/%s/values/%s?valueInputOption=USER_ENTERED',
-            rawurlencode($this->spreadsheetId), rawurlencode($range)
-        ), ['values' => [array_values($values)]], $accessToken);
-        return true;
+        return $this->withSheetLock(function (string $accessToken) use ($timeJst, $name, $label, $values): bool {
+            $row = $this->findRowByKey($accessToken, $timeJst, $name, $label);
+            if ($row === null) {
+                return false;
+            }
+            // Sheets API は null を読み飛ばすため、訂正で空欄に戻すには空文字が必要。
+            $values = array_map(static fn($value) => $value ?? '', $values);
+            $n = count($values);
+            $col = '';
+            $k = $n;
+            while ($k > 0) { $k--; $col = chr(65 + ($k % 26)) . $col; $k = intdiv($k, 26); }
+            $range = sprintf('%s!A%d:%s%d', $this->sheetName, $row, $col, $row);
+            $this->request('PUT', sprintf(
+                'https://sheets.googleapis.com/v4/spreadsheets/%s/values/%s?valueInputOption=USER_ENTERED',
+                rawurlencode($this->spreadsheetId), rawurlencode($range)
+            ), ['values' => [array_values($values)]], $accessToken);
+            return true;
+        });
     }
 
     /** 既存行を削除する(削除申請の承認用)。見つからなければ false。 */
     public function deleteRowByKey(string $timeJst, string $name, string $label): bool
     {
-        $accessToken = $this->fetchAccessToken();
-        $this->resolveSheetName($accessToken);
-        $row = $this->findRowByKey($accessToken, $timeJst, $name, $label);
-        if ($row === null || $this->sheetId === null) {
-            return false;
-        }
-        $this->request('POST', sprintf('https://sheets.googleapis.com/v4/spreadsheets/%s:batchUpdate', rawurlencode($this->spreadsheetId)), [
-            'requests' => [[
-                'deleteDimension' => ['range' => ['sheetId' => $this->sheetId, 'dimension' => 'ROWS', 'startIndex' => $row - 1, 'endIndex' => $row]],
-            ]],
-        ], $accessToken);
-        return true;
+        return $this->withSheetLock(function (string $accessToken) use ($timeJst, $name, $label): bool {
+            $row = $this->findRowByKey($accessToken, $timeJst, $name, $label);
+            if ($row === null || $this->sheetId === null) {
+                return false;
+            }
+            $this->request('POST', sprintf('https://sheets.googleapis.com/v4/spreadsheets/%s:batchUpdate', rawurlencode($this->spreadsheetId)), [
+                'requests' => [[
+                    'deleteDimension' => ['range' => ['sheetId' => $this->sheetId, 'dimension' => 'ROWS', 'startIndex' => $row - 1, 'endIndex' => $row]],
+                ]],
+            ], $accessToken);
+            return true;
+        });
     }
 
     private function findRowByKey(string $accessToken, string $timeJst, string $name, string $label): ?int

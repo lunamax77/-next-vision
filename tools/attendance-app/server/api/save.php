@@ -113,7 +113,7 @@ try {
         }
     }
     if (!$dupe) {
-        $stmt = $pdo->prepare('SELECT id, address, lat, lng, location_mismatch FROM attendance_records WHERE login_id = :l AND type = :t AND recorded_at = :r LIMIT 1');
+        $stmt = $pdo->prepare('SELECT id, address, lat, lng, location_mismatch FROM attendance_records WHERE login_id = :l AND type = :t AND recorded_at = :r AND deleted_at IS NULL LIMIT 1');
         $stmt->execute(['l' => $loginId, 't' => $type, 'r' => $recordedAt]);
         $dupe = $stmt->fetch();
     }

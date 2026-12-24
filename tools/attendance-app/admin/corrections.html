@@ -245,11 +245,13 @@ document.getElementById("eSave").addEventListener("click", async () => {
   const reason = document.getElementById("eReason").value.trim();
   if (!reason) { st.textContent = "訂正理由を入力してください"; st.classList.add("is-error"); return; }
   try {
+    // 金額などだけを直す場合は、分単位の入力欄に表示されない秒も保持する。
+    const time = document.getElementById("eTime").value.replace("T", " ");
     const r = await api({
       action: "direct_update", record_id: editing.id, reason,
       after: {
         type: document.getElementById("eType").value,
-        time_jst: document.getElementById("eTime").value.replace("T", " "),
+        time_jst: time === editing.time_jst.slice(0, 16) ? editing.time_jst : time,
         transport_method: document.getElementById("eTransport").value,
         route: document.getElementById("eRoute").value.trim(),
         amount: document.getElementById("eAmount").value === "" ? null : Number(document.getElementById("eAmount").value),

@@ -503,9 +503,11 @@ $("corrSubmit").addEventListener("click", async () => {
   if (kind === "update") {
     const from = $("corrFrom").value.trim();
     const to = $("corrTo").value.trim();
+    const time = $("corrTime").value;
+    const seconds = time === toLocalInput(corrTarget.date) ? ":" + String(corrTarget.date.getSeconds()).padStart(2, "0") : "";
     body.after = {
       type: $("corrType").value,
-      time_jst: $("corrTime").value.replace("T", " "),
+      time_jst: time.replace("T", " ") + seconds,
       transport_method: $("corrTransport").value,
       route: from && to ? `${from} → ${to}` : (from || to),
       amount: $("corrAmount").value === "" ? null : Number($("corrAmount").value),

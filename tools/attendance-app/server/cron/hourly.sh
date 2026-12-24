@@ -6,11 +6,23 @@
 cd "$(dirname "$0")" || exit 1
 LOG=../cron.log
 
+# CoreServer では php84 等が CGI 版の場合がある。HTTP 用の認証を
+# 変更せず、実際に CLI として起動できる PHP 7.4 以上だけを使用する。
 PHP=""
-for c in /usr/local/bin/php84 /usr/local/bin/php83 /usr/local/bin/php82 /usr/bin/php84 /usr/bin/php83 /usr/local/bin/php /usr/bin/php php; do
-  if [ -x "$c" ] || command -v "$c" >/dev/null 2>&1; then PHP="$c"; break; fi
+for c in /usr/local/bin/php84cli /usr/local/php84/bin/php84 /usr/local/bin/php84 /usr/bin/php84 \
+         /usr/local/bin/php83cli /usr/local/php83/bin/php83 /usr/local/bin/php83 /usr/bin/php83 \
+         /usr/local/bin/php82cli /usr/local/bin/php81cli /usr/local/bin/php80cli \
+         /usr/local/bin/php74cli /usr/local/bin/php /usr/bin/php php; do
+  command -v "$c" >/dev/null 2>&1 || continue
+  if [ "$("$c" -r 'if (PHP_VERSION_ID >= 70400) echo PHP_SAPI;' 2>/dev/null)" = "cli" ]; then
+    PHP="$c"
+    break
+  fi
 done
-if [ -z "$PHP" ]; then echo "$(date '+%Y-%m-%d %H:%M:%S') php not found" >> "$LOG"; exit 1; fi
+if [ -z "$PHP" ]; then
+  echo "$(date '+%Y-%m-%d %H:%M:%S') PHP CLI >= 7.4 not found" >> "$LOG"
+  exit 1
+fi
 
 echo "===== $(date '+%Y-%m-%d %H:%M:%S') ($PHP)" >> "$LOG"
 "$PHP" ../deploy.php >> "$LOG" 2>&1
