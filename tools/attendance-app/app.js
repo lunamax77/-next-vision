@@ -371,6 +371,8 @@ function mergedItems(forCurrentMonth) {
       location_mismatch: false,
     }));
   const synced = monthRecords.map((r) => ({
+    id: r.id,
+    type: r.type,
     label: r.label,
     date: serverTimeToDate(r.time),
     transport_method: r.transport_method,
@@ -378,22 +380,44 @@ function mergedItems(forCurrentMonth) {
     amount: r.amount,
     pending: false,
     location_mismatch: r.location_mismatch,
+    corrected: Boolean(r.corrected),
+    correction: r.correction || null,
   }));
   return [...pending, ...synced].sort((a, b) => b.date - a.date);
 }
 
-function itemHtml(e) {
+function correctionChip(e) {
+  const c = e.correction;
+  if (c && c.status === "pending") return `<span class="chip pending">${c.type === "delete" ? "削除" : "訂正"}申請中</span>`;
+  if (c && c.status === "rejected") return `<span class="chip rejected">差し戻し</span>`;
+  if (e.corrected) return `<span class="chip ok">訂正済み</span>`;
+  return "";
+}
+
+function itemHtml(e, withActions = false) {
   const subParts = [];
   if (e.transport_method) subParts.push(e.transport_method);
   if (e.route) subParts.push(e.route);
   if (e.amount !== null && e.amount !== undefined) subParts.push(`¥${Number(e.amount).toLocaleString("ja-JP")}`);
+  const canRequest = withActions && !e.pending && e.id && monthOffset <= 1 && !(e.correction && e.correction.status === "pending");
+  const chip = withActions ? correctionChip(e) : "";
+  const rejectNote = withActions && e.correction && e.correction.status === "rejected" && e.correction.reject_reason
+    ? `<span class="reject">差し戻し理由: ${escapeHtml(e.correction.reject_reason)}</span>` : "";
+  const corrRow = (chip || canRequest || rejectNote)
+    ? `<span class="corr">${chip || "<span></span>"}${canRequest ? `<button type="button" class="link-btn corr-btn" data-id="${e.id}">訂正を申請 ›</button>` : ""}</span>${rejectNote}`
+    : "";
   return `
     <div class="log-item ${e.pending ? "pending" : ""}">
       <span class="label">${e.label}</span>
       <span class="time">${formatEntryTime(e.date)}</span>
       ${subParts.length ? `<span class="sub">${subParts.join(" ・ ")}</span>` : ""}
       ${e.location_mismatch ? '<span class="warn">⚠ 最寄駅から離れています</span>' : ""}
+      ${corrRow}
     </div>`;
+}
+
+function escapeHtml(v) {
+  return String(v ?? "").replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
 }
 
 function renderTodayList() {
@@ -422,9 +446,92 @@ function renderTodayLog() {
     const dayKey = e.date.toDateString();
     const heading = dayKey !== lastDay ? `<div class="log-date">${formatDateHeading(e.date)}</div>` : "";
     lastDay = dayKey;
-    return heading + itemHtml(e);
+    return heading + itemHtml(e, true);
   }).join("");
 }
+
+// ---- 訂正申請 ----
+let corrTarget = null;
+todayLogList.addEventListener("click", (e) => {
+  const btn = e.target.closest(".corr-btn");
+  if (!btn) return;
+  const item = mergedItems(monthOffset === 0).find((x) => String(x.id) === btn.dataset.id);
+  if (item) openCorrection(item);
+});
+
+function toLocalInput(d) {
+  const p = (n) => String(n).padStart(2, "0");
+  return `${d.getFullYear()}-${p(d.getMonth() + 1)}-${p(d.getDate())}T${p(d.getHours())}:${p(d.getMinutes())}`;
+}
+
+function openCorrection(item) {
+  corrTarget = item;
+  $("corrBeforeHead").textContent = `${item.label}  ${formatDateHeading(item.date)} ${formatEntryTime(item.date)}`;
+  const sub = [item.transport_method, item.route, item.amount !== null && item.amount !== undefined ? `¥${Number(item.amount).toLocaleString("ja-JP")}` : null].filter(Boolean);
+  $("corrBeforeSub").textContent = sub.join(" ・ ");
+  document.querySelector('input[name="corrKind"][value="update"]').checked = true;
+  $("corrFields").hidden = false;
+  $("corrType").value = item.type;
+  $("corrTime").value = toLocalInput(item.date);
+  $("corrTransport").value = item.transport_method || "";
+  const r = splitRoute(item.route);
+  $("corrFrom").value = r.from;
+  $("corrTo").value = r.to;
+  $("corrAmount").value = item.amount !== null && item.amount !== undefined ? String(item.amount) : "";
+  $("corrReason").value = "";
+  $("corrStatus").textContent = "";
+  showScreen("screenCorrection");
+  loadHistory();
+}
+document.querySelectorAll('input[name="corrKind"]').forEach((r) => r.addEventListener("change", () => {
+  $("corrFields").hidden = r.value === "delete" && r.checked;
+}));
+$("corrBack").addEventListener("click", () => showScreen("screenRecords"));
+$("corrSwap").addEventListener("click", () => { const a = $("corrFrom").value; $("corrFrom").value = $("corrTo").value; $("corrTo").value = a; });
+$("corrAmount").addEventListener("input", () => {
+  const v = toHalfWidthDigits($("corrAmount").value).replace(/[^0-9]/g, "");
+  if (v !== $("corrAmount").value) $("corrAmount").value = v;
+});
+
+$("corrSubmit").addEventListener("click", async () => {
+  if (!corrTarget || !session) return;
+  const kind = document.querySelector('input[name="corrKind"]:checked').value;
+  const reason = $("corrReason").value.trim();
+  const st = $("corrStatus");
+  if (!reason) { st.textContent = "申請理由を入力してください"; return; }
+  const body = { login_id: session.login_id, record_id: corrTarget.id, request_type: kind, reason };
+  if (kind === "update") {
+    const from = $("corrFrom").value.trim();
+    const to = $("corrTo").value.trim();
+    body.after = {
+      type: $("corrType").value,
+      time_jst: $("corrTime").value.replace("T", " "),
+      transport_method: $("corrTransport").value,
+      route: from && to ? `${from} → ${to}` : (from || to),
+      amount: $("corrAmount").value === "" ? null : Number($("corrAmount").value),
+    };
+    if (!body.after.time_jst) { st.textContent = "日時を入力してください"; return; }
+  }
+  $("corrSubmit").disabled = true;
+  st.textContent = "";
+  try {
+    const res = await fetch(apiUrl("corrections.php"), {
+      method: "POST",
+      headers: { "Content-Type": "application/json", "X-App-Token": CONFIG.APP_TOKEN || "" },
+      body: JSON.stringify(body),
+    });
+    const data = await res.json().catch(() => ({}));
+    if (!res.ok || !data.ok) throw new Error(data.error || "HTTP " + res.status);
+    showScreen("screenRecords");
+    setStatus("");
+    loadMonthRecords();
+    alert("訂正申請を送信しました。管理者の承認をお待ちください。");
+  } catch (err) {
+    st.textContent = "送信に失敗しました: " + (err.message || "通信エラー");
+  } finally {
+    $("corrSubmit").disabled = false;
+  }
+});
 
 async function loadMonthRecords() {
   if (!session || !CONFIG.API_URL) return;

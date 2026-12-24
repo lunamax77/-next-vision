@@ -37,6 +37,8 @@ CREATE TABLE IF NOT EXISTS attendance_records (
   photo_path VARCHAR(255) NULL,     -- サーバー上の保存パス
   location_mismatch TINYINT(1) NOT NULL DEFAULT 0, -- 出勤確認時、登録した最寄駅から離れている場合1
   rules_confirmed VARCHAR(500) NULL,  -- 入店前のルール確認(出勤確認時に確認した項目。NULL=未確認/対象外)
+  corrected_at DATETIME NULL,         -- 訂正が反映された日時(履歴は correction_requests)
+  deleted_at DATETIME NULL,           -- 削除(論理削除)された日時
   sheet_synced TINYINT(1) NOT NULL DEFAULT 0,
   created_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP,
   PRIMARY KEY (id),
@@ -62,4 +64,23 @@ CREATE TABLE IF NOT EXISTS push_subscriptions (
   auth VARCHAR(255) NOT NULL,
   created_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP,
   PRIMARY KEY (id)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;
+
+CREATE TABLE IF NOT EXISTS correction_requests (
+  id INT UNSIGNED NOT NULL AUTO_INCREMENT,
+  record_id INT UNSIGNED NOT NULL,            -- attendance_records.id
+  login_id VARCHAR(30) NOT NULL,              -- 申請者(スタッフ)。管理者の直接訂正は 'admin'
+  request_type VARCHAR(10) NOT NULL,          -- update / delete
+  status VARCHAR(10) NOT NULL DEFAULT 'pending', -- pending / approved / rejected
+  before_json TEXT NOT NULL,                  -- 変更前の値(JSON)
+  after_json TEXT NULL,                       -- 変更後の値(JSON。delete の場合 NULL)
+  reason VARCHAR(500) NOT NULL,               -- 申請理由
+  reject_reason VARCHAR(500) NULL,            -- 差し戻し理由
+  processed_by VARCHAR(50) NULL,              -- 処理者(admin)
+  processed_at DATETIME NULL,
+  created_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP,
+  PRIMARY KEY (id),
+  KEY idx_record (record_id),
+  KEY idx_login_status (login_id, status),
+  KEY idx_status (status, created_at)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;

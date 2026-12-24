@@ -84,7 +84,7 @@
   .field{margin-bottom:14px;}
   .field label{display:block;font-size:12.5px;font-weight:700;color:var(--text-sub);margin-bottom:6px;}
   .field label .req{color:var(--danger);margin-left:2px;}
-  .field input:not([type="checkbox"]),.field select{
+  .field input:not([type="checkbox"]):not([type="radio"]),.field select{
     width:100%;height:46px;padding:0 12px;
     border:1px solid var(--border);border-radius:12px;background:#fff;
     font-size:16px;outline:none;-webkit-appearance:none;appearance:none;
@@ -168,6 +168,12 @@
   .log-item .time{font-weight:800;font-size:15px;font-variant-numeric:tabular-nums;}
   .log-item .sub{grid-column:1 / -1;color:var(--text-sub);font-size:13px;}
   .log-item .warn{grid-column:1 / -1;color:var(--warn);font-size:12.5px;font-weight:700;}
+  .log-item .corr{grid-column:1 / -1;display:flex;align-items:center;justify-content:space-between;gap:8px;margin-top:4px;}
+  .log-item .corr .chip{font-size:11px;font-weight:700;padding:3px 9px;border-radius:999px;background:var(--surface-2);color:var(--text-sub);}
+  .log-item .corr .chip.pending{background:var(--warn-soft);color:var(--warn);}
+  .log-item .corr .chip.rejected{background:var(--danger-soft);color:var(--danger);}
+  .log-item .corr .chip.ok{background:var(--ok-soft);color:var(--ok);}
+  .log-item .corr .reject{font-size:12px;color:var(--danger);}
   .log-item.pending .label::after{
     content:"送信待ち";margin-left:8px;font-size:11px;font-weight:700;
     background:var(--warn-soft);color:var(--warn);padding:2px 8px;border-radius:999px;vertical-align:middle;
@@ -204,9 +210,9 @@
     font-size:14px;line-height:1.45;font-weight:400;color:var(--text);
   }
   .field label.rule-item:has(input:checked){border-color:var(--primary);background:var(--primary-soft);}
-  .field .rule-item input[type="checkbox"]{
+  .field .rule-item input[type="checkbox"],.field .rule-item input[type="radio"]{
     width:22px;height:22px;min-width:22px;flex:0 0 22px;margin:0;padding:0;
-    -webkit-appearance:checkbox;appearance:checkbox;accent-color:var(--primary);
+    -webkit-appearance:auto;appearance:auto;accent-color:var(--primary);
   }
 
   /* ---------- 結果画面 ---------- */
@@ -458,6 +464,72 @@
         <button type="button" id="monthNext" aria-label="次の月">›</button>
       </div>
       <div id="todayLogList"></div>
+    </section>
+
+    <!-- 訂正申請 -->
+    <section id="screenCorrection" class="screen" hidden>
+      <div class="subhead">
+        <button type="button" class="back-btn" id="corrBack" aria-label="戻る"><svg viewBox="0 0 24 24"><path d="M19 12H5M11 18l-6-6 6-6"/></svg></button>
+        <h2>訂正を申請</h2>
+        <div class="step"></div>
+      </div>
+      <div class="result-card" style="margin:0 0 14px">
+        <div class="r1"><span id="corrBeforeHead"></span><span class="chip ok">現在の記録</span></div>
+        <div class="r2" id="corrBeforeSub"></div>
+      </div>
+      <div class="field">
+        <label>申請の種類</label>
+        <div class="rules-list">
+          <label class="rule-item"><input type="radio" name="corrKind" value="update" checked><span>内容を訂正する</span></label>
+          <label class="rule-item"><input type="radio" name="corrKind" value="delete"><span>この打刻を削除する(押し間違い)</span></label>
+        </div>
+      </div>
+      <div id="corrFields">
+        <div>
+          <div class="field">
+            <label for="corrType">種別</label>
+            <select id="corrType">
+              <option value="wakeup">起床確認</option>
+              <option value="checkin">出勤確認</option>
+              <option value="move">移動確認</option>
+              <option value="checkout">退勤確認</option>
+            </select>
+          </div>
+          <div class="field">
+            <label for="corrTime">日時</label>
+            <input type="datetime-local" id="corrTime" step="60">
+          </div>
+        </div>
+        <div class="field">
+          <label for="corrTransport">移動手段</label>
+          <select id="corrTransport">
+            <option value="">(なし)</option>
+            <option value="徒歩">徒歩</option>
+            <option value="自転車">自転車</option>
+            <option value="バイク">バイク</option>
+            <option value="車">車</option>
+            <option value="電車・バス">電車・バス</option>
+            <option value="タクシー">タクシー</option>
+            <option value="その他">その他</option>
+          </select>
+        </div>
+        <div class="route-row">
+          <div class="field"><label for="corrFrom">出発</label><input type="text" id="corrFrom" list="stationList"></div>
+          <div class="field"><button type="button" class="route-swap" id="corrSwap" aria-label="入れ替え">⇄</button></div>
+          <div class="field"><label for="corrTo">到着</label><input type="text" id="corrTo" list="stationList"></div>
+        </div>
+        <div class="field">
+          <label for="corrAmount">交通費(円)</label>
+          <input type="number" id="corrAmount" inputmode="numeric" min="0">
+        </div>
+      </div>
+      <div class="field">
+        <label for="corrReason">申請理由 <span class="req">*</span></label>
+        <textarea id="corrReason" rows="3" placeholder="例: 退勤のつもりで出勤を押してしまった" style="width:100%;padding:10px 12px;border:1px solid var(--border);border-radius:12px;font-size:15px;font-family:inherit;resize:vertical"></textarea>
+      </div>
+      <div class="msg is-error" id="corrStatus"></div>
+      <button type="button" class="btn" id="corrSubmit" style="margin-top:8px">申請を送信</button>
+      <p class="result-note" style="margin-top:12px">管理者が承認すると記録が変わります。訂正できるのは当月と前月の打刻です。</p>
     </section>
 
     <!-- 送信状況 -->

@@ -129,7 +129,7 @@ function collect_daily_summaries(PDO $pdo, array $config, ?string $onlyArea = nu
     )->fetchAll();
     $stmt = $pdo->prepare(
         'SELECT login_id, type, recorded_at, route, location_mismatch FROM attendance_records
-         WHERE recorded_at >= :s AND recorded_at < :e ORDER BY recorded_at ASC'
+         WHERE recorded_at >= :s AND recorded_at < :e AND deleted_at IS NULL ORDER BY recorded_at ASC'
     );
     $stmt->execute(['s' => $startUtc, 'e' => $endUtc]);
     $records = $stmt->fetchAll();

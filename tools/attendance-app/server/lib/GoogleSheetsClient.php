@@ -138,6 +138,96 @@ class GoogleSheetsClient
     }
 
     /**
+     * 既存行を探して値を書き換える(訂正用)。A列=日時, B列=氏名, C列=種別 で一致する最後の行を対象にする。
+     * 見つからなければ false。
+     */
+    public function updateRowByKey(string $timeJst, string $name, string $label, array $values): bool
+    {
+        $accessToken = $this->fetchAccessToken();
+        $this->resolveSheetName($accessToken);
+        $row = $this->findRowByKey($accessToken, $timeJst, $name, $label);
+        if ($row === null) {
+            return false;
+        }
+        $n = count($values);
+        $col = '';
+        $k = $n;
+        while ($k > 0) { $k--; $col = chr(65 + ($k % 26)) . $col; $k = intdiv($k, 26); }
+        $range = sprintf('%s!A%d:%s%d', $this->sheetName, $row, $col, $row);
+        $this->request('PUT', sprintf(
+            'https://sheets.googleapis.com/v4/spreadsheets/%s/values/%s?valueInputOption=USER_ENTERED',
+            rawurlencode($this->spreadsheetId), rawurlencode($range)
+        ), ['values' => [array_values($values)]], $accessToken);
+        return true;
+    }
+
+    /** 既存行を削除する(削除申請の承認用)。見つからなければ false。 */
+    public function deleteRowByKey(string $timeJst, string $name, string $label): bool
+    {
+        $accessToken = $this->fetchAccessToken();
+        $this->resolveSheetName($accessToken);
+        $row = $this->findRowByKey($accessToken, $timeJst, $name, $label);
+        if ($row === null || $this->sheetId === null) {
+            return false;
+        }
+        $this->request('POST', sprintf('https://sheets.googleapis.com/v4/spreadsheets/%s:batchUpdate', rawurlencode($this->spreadsheetId)), [
+            'requests' => [[
+                'deleteDimension' => ['range' => ['sheetId' => $this->sheetId, 'dimension' => 'ROWS', 'startIndex' => $row - 1, 'endIndex' => $row]],
+            ]],
+        ], $accessToken);
+        return true;
+    }
+
+    private function findRowByKey(string $accessToken, string $timeJst, string $name, string $label): ?int
+    {
+        $range = $this->sheetName . '!A:C';
+        $url = sprintf('https://sheets.googleapis.com/v4/spreadsheets/%s/values/%s', rawurlencode($this->spreadsheetId), rawurlencode($range));
+        $data = $this->request('GET', $url, null, $accessToken);
+        $rows = $data['values'] ?? [];
+        // シート上は "2026-12-04 9:15:00" のように時の0が落ちることがあるので正規化して比較する
+        $norm = static function (string $v): string {
+            $v = trim($v);
+            if (preg_match('/^(\d{4})[\/-](\d{1,2})[\/-](\d{1,2})\s+(\d{1,2}):(\d{2})(?::(\d{2}))?$/', $v, $m)) {
+                return sprintf('%04d-%02d-%02d %02d:%02d:%02d', $m[1], $m[2], $m[3], $m[4], $m[5], (int)($m[6] ?? 0));
+            }
+            return $v;
+        };
+        $target = $norm($timeJst);
+        $found = null;
+        foreach ($rows as $i => $r) {
+            if (count($r) < 3) continue;
+            if ($norm((string)$r[0]) === $target && trim((string)$r[1]) === trim($name) && trim((string)$r[2]) === trim($label)) {
+                $found = $i + 1; // 最後に一致した行
+            }
+        }
+        return $found;
+    }
+
+    private function request(string $method, string $url, ?array $body, string $accessToken): array
+    {
+        $ch = curl_init($url);
+        $opts = [
+            CURLOPT_RETURNTRANSFER => true,
+            CURLOPT_CUSTOMREQUEST => $method,
+            CURLOPT_HTTPHEADER => ['Authorization: Bearer ' . $accessToken, 'Content-Type: application/json'],
+            CURLOPT_TIMEOUT => 15,
+        ];
+        if ($body !== null) {
+            $opts[CURLOPT_POSTFIELDS] = json_encode($body, JSON_UNESCAPED_UNICODE);
+        }
+        curl_setopt_array($ch, $opts);
+        $response = curl_exec($ch);
+        $status = curl_getinfo($ch, CURLINFO_HTTP_CODE);
+        $err = curl_error($ch);
+        curl_close($ch);
+        if ($response === false || $status >= 300) {
+            throw new RuntimeException('sheets request failed: HTTP ' . $status . ' ' . $err . ' ' . $response);
+        }
+        $decoded = json_decode((string)$response, true);
+        return is_array($decoded) ? $decoded : [];
+    }
+
+    /**
      * 設定されたシート名(タブ名)が存在しなければ、1枚目のタブ名に自動で切り替える。
      * (タブ名を変更されても同期が止まらないようにするため)
      */

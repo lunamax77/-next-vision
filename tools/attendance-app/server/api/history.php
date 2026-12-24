@@ -35,7 +35,7 @@ try {
     $stmt = $pdo->prepare(
         'SELECT route, transport_method, amount, MAX(recorded_at) AS last_used
          FROM attendance_records
-         WHERE login_id = :login_id AND route IS NOT NULL AND route <> \'\'
+         WHERE login_id = :login_id AND deleted_at IS NULL AND route IS NOT NULL AND route <> \'\'
          GROUP BY route, transport_method, amount
          ORDER BY last_used DESC
          LIMIT 10'

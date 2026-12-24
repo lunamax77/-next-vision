@@ -42,7 +42,7 @@ $pdo = attendance_db($config);
 $baseCols = 'id, staff_name, label, transport_method, route, amount, recorded_at, lat, lng, address, accuracy_m, photo_path, location_mismatch';
 try {
     $rows = $pdo->query(
-        "SELECT $baseCols, rules_confirmed FROM attendance_records WHERE sheet_synced = 0 ORDER BY recorded_at ASC, id ASC"
+        "SELECT $baseCols, rules_confirmed FROM attendance_records WHERE sheet_synced = 0 AND deleted_at IS NULL ORDER BY recorded_at ASC, id ASC"
     )->fetchAll();
 } catch (Throwable $e) {
     // rules_confirmed 列がまだ無いDB

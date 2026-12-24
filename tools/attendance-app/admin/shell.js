@@ -3,6 +3,7 @@
   const page = document.body.dataset.page || "";
   const nav = [
     { href: "index.html", key: "today", label: "本日の状況", icon: '<circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/>' },
+    { href: "corrections.html", key: "corrections", label: "訂正申請", icon: '<path d="M4 20h4l10-10-4-4L4 16z"/><path d="M12 8l4 4"/>', badge: true },
     { href: "accounts.html", key: "staff", label: "スタッフ", icon: '<circle cx="9" cy="8" r="3.5"/><path d="M2.5 20a6.5 6.5 0 0 1 13 0M16 4a3.5 3.5 0 0 1 0 7M21.5 20a6.5 6.5 0 0 0-4.5-6.2"/>' },
     { href: "notifications.html", key: "notify", label: "通知・サマリー", icon: '<rect x="3" y="5" width="18" height="14" rx="2"/><path d="M3 7l9 6 9-6"/>' },
   ];
@@ -24,7 +25,7 @@
   side.id = "sidebar";
   side.innerHTML = nav.map((n) => `
     <a href="${n.href}" class="${n.key === page ? "active" : ""}">
-      <svg viewBox="0 0 24 24">${n.icon}</svg><span>${n.label}</span>
+      <svg viewBox="0 0 24 24">${n.icon}</svg><span>${n.label}</span>${n.badge ? '<span class="nav-badge" id="navPendingBadge" hidden></span>' : ""}
     </a>`).join("");
   const main = document.querySelector(".main");
   const shell = document.createElement("div");
@@ -35,4 +36,16 @@
   shell.appendChild(main);
   document.getElementById("menuToggle").addEventListener("click", () => side.classList.toggle("open"));
   main.addEventListener("click", () => side.classList.remove("open"));
+
+  // 承認待ちの訂正申請の件数をメニューに表示
+  fetch("../server/admin_api/corrections.php", { cache: "no-store" })
+    .then((r) => r.json())
+    .then((d) => {
+      const b = document.getElementById("navPendingBadge");
+      if (!b || !d.ok) return;
+      const n = (d.pending || []).length;
+      b.textContent = String(n);
+      b.hidden = n === 0;
+    })
+    .catch(() => {});
 })();

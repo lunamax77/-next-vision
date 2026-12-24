@@ -1,0 +1,284 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>訂正申請 | 勤怠管理</title>
+<link rel="stylesheet" href="style.css">
+</head>
+<body data-page="corrections">
+<main class="main">
+  <div class="page-head">
+    <h1>訂正申請</h1>
+    <button type="button" class="link-btn" id="reloadBtn"><svg viewBox="0 0 24 24"><path d="M20 12a8 8 0 1 1-2.3-5.6M20 4v5h-5"/></svg>更新</button>
+  </div>
+  <div class="status" id="status">読み込み中...</div>
+  <div id="pendingList"></div>
+
+  <h2 style="font-size:16px;margin:28px 0 10px">直接訂正(申請なしで管理者が訂正・削除)</h2>
+  <div class="card card-pad" style="margin-bottom:14px">
+    <div class="toolbar" style="margin:0">
+      <select id="dStaff"><option value="">スタッフを選択</option></select>
+      <input type="month" id="dMonth">
+      <button type="button" class="btn secondary" id="dLoad">打刻を表示</button>
+    </div>
+    <div class="status" id="dStatus" style="margin-top:10px"></div>
+    <div class="table-wrap">
+      <table id="dTable" hidden>
+        <thead><tr><th>日時</th><th>種別</th><th>移動手段</th><th>経路</th><th>金額</th><th>状態</th><th>操作</th></tr></thead>
+        <tbody id="dTbody"></tbody>
+      </table>
+    </div>
+  </div>
+
+  <h2 style="font-size:16px;margin:28px 0 10px">最近の処理履歴</h2>
+  <div class="card">
+    <div class="table-wrap">
+      <table>
+        <thead><tr><th>処理日時</th><th>スタッフ</th><th>種類</th><th>対象</th><th>結果</th><th>理由</th></tr></thead>
+        <tbody id="recentTbody"></tbody>
+      </table>
+    </div>
+  </div>
+</main>
+
+<!-- 直接訂正モーダル -->
+<div class="overlay" id="editOverlay">
+  <div class="overlay-box">
+    <h2 id="editTitle">打刻を訂正</h2>
+    <div class="form-grid">
+      <div class="field"><label>種別</label>
+        <select id="eType"><option value="wakeup">起床確認</option><option value="checkin">出勤確認</option><option value="move">移動確認</option><option value="checkout">退勤確認</option></select></div>
+      <div class="field"><label>日時</label><input type="datetime-local" id="eTime" step="60"></div>
+      <div class="field"><label>移動手段</label>
+        <select id="eTransport"><option value="">(なし)</option><option>徒歩</option><option>自転車</option><option>バイク</option><option>車</option><option>電車・バス</option><option>タクシー</option><option>その他</option></select></div>
+      <div class="field"><label>経路(出発 → 到着)</label><input type="text" id="eRoute" placeholder="博多 → 天神"></div>
+      <div class="field"><label>金額(円)</label><input type="number" id="eAmount" min="0"></div>
+      <div class="field" style="grid-column:1 / -1"><label>訂正理由 <span class="req">*</span></label><input type="text" id="eReason" placeholder="例: 本人からの申し出(押し間違い)"></div>
+    </div>
+    <div class="status" id="eStatus" style="margin-top:12px"></div>
+    <div style="display:flex;gap:10px;margin-top:8px;flex-wrap:wrap">
+      <button type="button" class="btn" id="eSave">訂正を保存</button>
+      <button type="button" class="btn danger" id="eDelete">この打刻を削除</button>
+      <button type="button" class="btn secondary" id="eCancel">キャンセル</button>
+    </div>
+  </div>
+</div>
+
+<script src="shell.js"></script>
+<script>
+const TYPE_LABELS = { wakeup: "起床確認", checkin: "出勤確認", move: "移動確認", checkout: "退勤確認" };
+const SHORT = { wakeup: "起床", checkin: "出勤", move: "移動", checkout: "退勤" };
+function esc(s) { return String(s ?? "").replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c])); }
+function yen(n) { return n === null || n === undefined ? "—" : "¥ " + Number(n).toLocaleString("ja-JP"); }
+function splitRoute(r) { const p = String(r || "").split("→").map((x) => x.trim()); return p.length >= 2 ? [p[0], p.slice(1).join(" → ")] : [r || "", ""]; }
+const statusEl = document.getElementById("status");
+function setStatus(t, err) { statusEl.textContent = t || ""; statusEl.classList.toggle("is-error", Boolean(err)); }
+
+async function api(body) {
+  const res = await fetch("../server/admin_api/corrections.php", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(body) });
+  const data = await res.json().catch(() => ({}));
+  if (!res.ok || !data.ok) throw new Error(data.error || "HTTP " + res.status);
+  return data;
+}
+
+function diffRow(label, b, a, fmt = (v) => v ?? "—") {
+  const changed = a !== undefined && String(fmt(a)) !== String(fmt(b));
+  return `<tr><td>${label}</td><td>${esc(fmt(b))}</td><td class="arrow">→</td><td class="${changed ? "changed" : ""}">${a === undefined ? "—" : esc(fmt(a))}</td></tr>`;
+}
+
+function requestCard(q) {
+  const b = q.before || {}; const a = q.after || {};
+  const isDel = q.request_type === "delete";
+  const [bf, bt] = splitRoute(b.route); const [af, at] = isDel ? [undefined, undefined] : splitRoute(a.route);
+  const diffAmount = !isDel && a.amount !== null && a.amount !== undefined && b.amount !== null && b.amount !== undefined ? Number(a.amount) - Number(b.amount) : null;
+  return `
+    <div class="card req-card" data-id="${q.id}">
+      <div class="req-head">
+        <span class="name">${esc(q.staff_name)} <span class="sub">${esc(q.area || "")}</span></span>
+        <span class="badge ${isDel ? "danger" : "warn"}">${isDel ? "削除申請" : "承認待ち"}</span>
+      </div>
+      <div class="req-body">
+        <table class="diff">
+          ${diffRow("種別", SHORT[b.type] || b.label, isDel ? undefined : SHORT[a.type] || a.label)}
+          ${diffRow("日時", b.time_jst, isDel ? undefined : a.time_jst, (v) => (v || "").slice(0, 16))}
+          ${diffRow("手段", b.transport_method, isDel ? undefined : a.transport_method)}
+          ${diffRow("出発", bf, isDel ? undefined : af)}
+          ${diffRow("到着", bt, isDel ? undefined : at)}
+          ${diffRow("金額", b.amount, isDel ? undefined : a.amount, yen)}
+        </table>
+        <div class="reason-box">
+          <div class="t">申請理由</div>
+          <div>${esc(q.reason)}</div>
+          <div class="sub" style="margin-top:8px">${esc(q.created_at.slice(0, 16))} 受付</div>
+          ${diffAmount !== null && diffAmount !== 0 ? `<div class="sub">交通費の増減&nbsp;&nbsp;${diffAmount > 0 ? "+" : ""}${diffAmount.toLocaleString("ja-JP")} 円</div>` : ""}
+          ${isDel ? '<div class="sub" style="color:var(--danger)">承認するとこの打刻は一覧・スプレッドシートから消えます(履歴には残ります)</div>' : ""}
+        </div>
+      </div>
+      <div class="req-actions">
+        <button type="button" class="btn secondary" data-act="reject" data-id="${q.id}">理由を添えて差し戻す</button>
+        <button type="button" class="btn" data-act="approve" data-id="${q.id}">${isDel ? "削除を承認" : "訂正を承認"}</button>
+      </div>
+    </div>`;
+}
+
+let data = null;
+async function load() {
+  try {
+    const res = await fetch("../server/admin_api/corrections.php", { cache: "no-store" });
+    data = await res.json();
+    if (!res.ok || !data.ok) throw new Error(data.error || "HTTP " + res.status);
+    const list = document.getElementById("pendingList");
+    list.innerHTML = data.pending.length ? data.pending.map(requestCard).join("") : '<div class="card card-pad muted">承認待ちの申請はありません</div>';
+    document.getElementById("recentTbody").innerHTML = data.recent.length ? data.recent.map((q) => `
+      <tr>
+        <td>${esc((q.processed_at || q.created_at).slice(0, 16))}</td>
+        <td>${esc(q.staff_name)}</td>
+        <td>${q.request_type === "delete" ? "削除" : "訂正"}</td>
+        <td>${esc((q.before || {}).label || "")} ${esc(((q.before || {}).time_jst || "").slice(0, 16))}</td>
+        <td>${q.status === "approved" ? '<span class="badge ok">承認</span>' : '<span class="badge off">差し戻し</span>'}</td>
+        <td style="white-space:normal;max-width:360px">${esc(q.reason)}${q.reject_reason ? `<div class="sub">差し戻し理由: ${esc(q.reject_reason)}</div>` : ""}</td>
+      </tr>`).join("") : '<tr><td colspan="6" class="muted">まだ処理履歴はありません</td></tr>';
+    setStatus(data.pending.length ? `承認待ち ${data.pending.length}件` : "");
+    const b = document.getElementById("navPendingBadge");
+    if (b) { b.textContent = String(data.pending.length); b.hidden = data.pending.length === 0; }
+  } catch (err) {
+    setStatus("読み込みに失敗しました: " + err.message, true);
+  }
+}
+document.getElementById("reloadBtn").addEventListener("click", load);
+
+document.getElementById("pendingList").addEventListener("click", async (e) => {
+  const btn = e.target.closest("button[data-act]");
+  if (!btn) return;
+  const id = Number(btn.dataset.id);
+  try {
+    if (btn.dataset.act === "reject") {
+      const reason = window.prompt("差し戻し理由を入力してください(スタッフに表示されます)");
+      if (reason === null) return;
+      if (!reason.trim()) { alert("理由を入力してください"); return; }
+      await api({ action: "reject", id, reject_reason: reason.trim() });
+    } else {
+      if (!window.confirm("この申請を承認して記録を更新しますか?")) return;
+      btn.disabled = true;
+      const r = await api({ action: "approve", id });
+      if (r.sheet && String(r.sheet).startsWith("error")) alert("記録は更新しましたが、スプレッドシートの更新に失敗しました: " + r.sheet);
+    }
+    load();
+  } catch (err) {
+    alert("処理に失敗しました: " + err.message);
+    btn.disabled = false;
+  }
+});
+
+// ===== 直接訂正 =====
+const dStaff = document.getElementById("dStaff");
+const dMonth = document.getElementById("dMonth");
+const dTable = document.getElementById("dTable");
+const dTbody = document.getElementById("dTbody");
+const dStatus = document.getElementById("dStatus");
+let dRecords = [];
+(function initMonth() {
+  const d = new Date();
+  dMonth.value = `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}`;
+  const params = new URLSearchParams(location.search);
+  if (params.get("login_id")) dStaff.dataset.preselect = params.get("login_id");
+})();
+
+async function loadStaffOptions() {
+  try {
+    const res = await fetch("../server/admin_api/records.php?month=" + encodeURIComponent(dMonth.value), { cache: "no-store" });
+    const d = await res.json();
+    if (!d.ok) return;
+    dStaff.innerHTML = '<option value="">スタッフを選択</option>' + d.staff.map((s) => `<option value="${esc(s.login_id)}">${esc(s.display_name)}${s.group_name ? "(" + esc(s.group_name) + ")" : ""}</option>`).join("");
+    if (dStaff.dataset.preselect) { dStaff.value = dStaff.dataset.preselect; loadDirect(); }
+  } catch {}
+}
+
+async function loadDirect() {
+  if (!dStaff.value) { dStatus.textContent = "スタッフを選択してください"; return; }
+  dStatus.textContent = "読み込み中...";
+  try {
+    const res = await fetch(`../server/admin_api/records.php?login_id=${encodeURIComponent(dStaff.value)}&month=${encodeURIComponent(dMonth.value)}`, { cache: "no-store" });
+    const d = await res.json();
+    if (!d.ok) throw new Error(d.error || "HTTP " + res.status);
+    dRecords = d.records;
+    dTbody.innerHTML = dRecords.length ? dRecords.map((r) => `
+      <tr>
+        <td>${esc(r.time_jst.slice(0, 16))}</td>
+        <td><strong>${esc(r.label)}</strong></td>
+        <td>${esc(r.transport_method || "—")}</td>
+        <td>${esc(r.route || "—")}</td>
+        <td>${yen(r.amount)}</td>
+        <td>${r.pending ? '<span class="badge warn">申請中</span>' : r.corrected ? '<span class="badge ok">訂正済み</span>' : ""}${r.location_mismatch ? ' <span class="badge warn">⚠ 距離</span>' : ""}</td>
+        <td><button type="button" class="btn small secondary" data-edit="${r.id}">訂正・削除</button></td>
+      </tr>`).join("") : '<tr><td colspan="7" class="muted">この月の打刻はありません</td></tr>';
+    dTable.hidden = false;
+    dStatus.textContent = `${dRecords.length}件`;
+  } catch (err) {
+    dStatus.textContent = "読み込みに失敗しました: " + err.message;
+  }
+}
+document.getElementById("dLoad").addEventListener("click", loadDirect);
+dMonth.addEventListener("change", () => { if (dStaff.value) loadDirect(); });
+
+const editOverlay = document.getElementById("editOverlay");
+let editing = null;
+dTbody.addEventListener("click", (e) => {
+  const btn = e.target.closest("button[data-edit]");
+  if (!btn) return;
+  editing = dRecords.find((r) => String(r.id) === btn.dataset.edit);
+  if (!editing) return;
+  document.getElementById("editTitle").textContent = `${editing.staff_name} さんの ${editing.label}(${editing.time_jst.slice(0, 16)})を訂正`;
+  document.getElementById("eType").value = editing.type;
+  document.getElementById("eTime").value = editing.time_jst.slice(0, 16).replace(" ", "T");
+  document.getElementById("eTransport").value = editing.transport_method || "";
+  document.getElementById("eRoute").value = editing.route || "";
+  document.getElementById("eAmount").value = editing.amount ?? "";
+  document.getElementById("eReason").value = "";
+  document.getElementById("eStatus").textContent = "";
+  editOverlay.classList.add("open");
+});
+document.getElementById("eCancel").addEventListener("click", () => editOverlay.classList.remove("open"));
+document.getElementById("eSave").addEventListener("click", async () => {
+  const st = document.getElementById("eStatus");
+  const reason = document.getElementById("eReason").value.trim();
+  if (!reason) { st.textContent = "訂正理由を入力してください"; st.classList.add("is-error"); return; }
+  try {
+    const r = await api({
+      action: "direct_update", record_id: editing.id, reason,
+      after: {
+        type: document.getElementById("eType").value,
+        time_jst: document.getElementById("eTime").value.replace("T", " "),
+        transport_method: document.getElementById("eTransport").value,
+        route: document.getElementById("eRoute").value.trim(),
+        amount: document.getElementById("eAmount").value === "" ? null : Number(document.getElementById("eAmount").value),
+      },
+    });
+    editOverlay.classList.remove("open");
+    if (r.sheet && String(r.sheet).startsWith("error")) alert("記録は更新しましたが、スプレッドシートの更新に失敗しました: " + r.sheet);
+    loadDirect(); load();
+  } catch (err) {
+    st.textContent = "保存に失敗しました: " + err.message; st.classList.add("is-error");
+  }
+});
+document.getElementById("eDelete").addEventListener("click", async () => {
+  const st = document.getElementById("eStatus");
+  const reason = document.getElementById("eReason").value.trim();
+  if (!reason) { st.textContent = "削除理由を入力してください"; st.classList.add("is-error"); return; }
+  if (!window.confirm("この打刻を削除しますか?(一覧とスプレッドシートから消えます。履歴には残ります)")) return;
+  try {
+    const r = await api({ action: "direct_delete", record_id: editing.id, reason });
+    editOverlay.classList.remove("open");
+    if (r.sheet && String(r.sheet).startsWith("error")) alert("記録は削除しましたが、スプレッドシートの行削除に失敗しました: " + r.sheet);
+    loadDirect(); load();
+  } catch (err) {
+    st.textContent = "削除に失敗しました: " + err.message; st.classList.add("is-error");
+  }
+});
+
+load();
+loadStaffOptions();
+</script>
+</body>
+</html>

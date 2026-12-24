@@ -44,7 +44,7 @@ $accounts = $accountsStmt->fetchAll();
 $recordsStmt = $pdo->prepare(
     'SELECT login_id, type, label, transport_method, route, amount, recorded_at, lat, lng, address, photo_path, location_mismatch
      FROM attendance_records
-     WHERE recorded_at >= :start AND recorded_at < :end
+     WHERE recorded_at >= :start AND recorded_at < :end AND deleted_at IS NULL
      ORDER BY recorded_at ASC'
 );
 $recordsStmt->execute(['start' => $startUtc, 'end' => $endUtc]);

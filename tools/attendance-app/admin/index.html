@@ -101,7 +101,7 @@ function renderFilters() {
 document.getElementById("groupFilter").addEventListener("change", (e) => { setPref(FILTER_KEY, e.target.value); render(); });
 document.getElementById("areaFilter").addEventListener("change", (e) => { setPref(AREA_KEY, e.target.value); render(); });
 
-function detailChip(t, e, mc) {
+function detailChip(t, e, mc, loginId) {
   if (!e) return `<div class="detail-chip empty"><div class="t">${t.label}</div>未記録</div>`;
   const parts = [];
   if (e.transport_method) parts.push(esc(e.transport_method));
@@ -116,6 +116,7 @@ function detailChip(t, e, mc) {
       ${e.address ? `<div class="s">${esc(e.address)}</div>` : ""}
       ${e.maps_url ? `<div class="s"><a href="${e.maps_url}" target="_blank" rel="noopener">地図で見る</a></div>` : ""}
       ${e.location_mismatch ? '<div class="warn">⚠ 最寄駅から離れています</div>' : ""}
+      <div class="s"><a href="corrections.html?login_id=${encodeURIComponent(loginId)}">訂正・削除</a></div>
     </div>`;
 }
 
@@ -162,7 +163,7 @@ function render() {
         <td>${warn ? '<span class="badge warn">⚠ 最寄駅から離れています</span>' : latest ? '<span class="badge ok">範囲内</span>' : '<span class="muted">—</span>'}</td>
         <td>${latest ? `<span class="link-btn">${open ? "閉じる" : "地図・詳細"}</span>` : '<span class="muted">—</span>'}</td>
       </tr>
-      ${open ? `<tr class="detail-row"><td colspan="5"><div class="detail-grid">${TYPES.map((t) => detailChip(t, s[t.key], s.move_count || 0)).join("")}</div></td></tr>` : ""}`;
+      ${open ? `<tr class="detail-row"><td colspan="5"><div class="detail-grid">${TYPES.map((t) => detailChip(t, s[t.key], s.move_count || 0, s.login_id)).join("")}</div></td></tr>` : ""}`;
   }).join("");
   const recordCount = rows.reduce((n, s) => n + TYPES.reduce((m, t) => m + (s[t.key] ? (t.key === "move" ? (s.move_count || 1) : 1) : 0), 0), 0);
   document.getElementById("footNote").textContent = `本日の記録 ${recordCount}件`;
