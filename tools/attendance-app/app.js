@@ -1,64 +1,69 @@
+const APP_VERSION = "2.0.0";
 const STORAGE_KEY = "attendance-app-entries";
 const SESSION_KEY = "attendance-app-session";
 const LAST_LOGIN_ID_KEY = "attendance-app-last-login-id";
 const LAST_LOGIN_PW_KEY = "attendance-app-last-login-pw";
-
-function prefillLoginForm() {
-  try {
-    loginIdInput.value = localStorage.getItem(LAST_LOGIN_ID_KEY) || "";
-    loginPasswordInput.value = localStorage.getItem(LAST_LOGIN_PW_KEY) || "";
-  } catch {}
-}
 const SESSION_MAX_AGE_MS = 24 * 60 * 60 * 1000; // ログイン後24時間で自動ログアウト
 
 const CONFIG = window.ATTENDANCE_CONFIG || { API_URL: "", APP_TOKEN: "" };
 
-function loginApiUrl() {
-  return CONFIG.API_URL.replace(/\/save\.php$/, "/login.php");
+function apiUrl(name) {
+  return CONFIG.API_URL.replace(/\/save\.php$/, "/" + name);
 }
 
-const statusEl = document.getElementById("status");
-const modal = document.getElementById("cameraModal");
-const video = document.getElementById("video");
-const canvas = document.getElementById("canvas");
-const camShot = document.getElementById("camShot");
-const camHint = document.getElementById("camHint");
+const $ = (id) => document.getElementById(id);
+
+// ---- 要素 ----
+const statusEl = $("status");
+const modal = $("cameraModal");
+const video = $("video");
+const canvas = $("canvas");
+const camShot = $("camShot");
+const camHint = $("camHint");
 const CAM_HINT_DEFAULT = camHint ? camHint.textContent : "";
-const camCancel = document.getElementById("camCancel");
+const camCancel = $("camCancel");
+const camTitle = $("camTitle");
 
-const loginBox = document.getElementById("loginBox");
-const appBody = document.getElementById("appBody");
-const loginIdInput = document.getElementById("loginId");
-const loginPasswordInput = document.getElementById("loginPassword");
-const loginBtn = document.getElementById("loginBtn");
-const loginError = document.getElementById("loginError");
-const sessionNameEl = document.getElementById("sessionName");
-const logoutBtn = document.getElementById("logoutBtn");
+const loginBox = $("loginBox");
+const appBody = $("appBody");
+const tabbar = $("tabbar");
+const meBox = $("meBox");
+const avatarEl = $("avatar");
+const loginIdInput = $("loginId");
+const loginPasswordInput = $("loginPassword");
+const loginBtn = $("loginBtn");
+const loginError = $("loginError");
+const sessionNameEl = $("sessionName");
+const logoutBtn = $("logoutBtn");
 
-const extraBox = document.getElementById("extraBox");
-const extraTitle = document.getElementById("extraTitle");
-const extraCancel = document.getElementById("extraCancel");
-const extraNext = document.getElementById("extraNext");
-const transportMethodInput = document.getElementById("transportMethod");
-const routeFromInput = document.getElementById("routeFrom");
-const routeToInput = document.getElementById("routeTo");
-const stationList = document.getElementById("stationList");
-const historyTitle = document.getElementById("historyTitle");
-const historyChips = document.getElementById("historyChips");
-const amountInput = document.getElementById("amountInput");
-const extraStatusEl = document.getElementById("extraStatus");
-const todayLogList = document.getElementById("todayLogList");
+const extraTitle = $("extraTitle");
+const extraCancel = $("extraCancel");
+const extraNext = $("extraNext");
+const transportMethodInput = $("transportMethod");
+const routeFromInput = $("routeFrom");
+const routeToInput = $("routeTo");
+const stationList = $("stationList");
+const historyTitle = $("historyTitle");
+const historyChips = $("historyChips");
+const amountInput = $("amountInput");
+const extraStatusEl = $("extraStatus");
+const todayLogList = $("todayLogList");
+const todayList = $("todayList");
 
-function toHalfWidthDigits(str) {
-  return str.replace(/[０-９]/g, (c) => String.fromCharCode(c.charCodeAt(0) - 0xfee0));
-}
+const timeField = $("timeField");
+const timeLabel = $("timeLabel");
+const timeSelect = $("timeSelect");
+const recordDateInput = $("recordDate");
+const rulesField = $("rulesField");
 
-amountInput.addEventListener("input", () => {
-  const converted = toHalfWidthDigits(amountInput.value).replace(/[^0-9]/g, "");
-  if (converted !== amountInput.value) amountInput.value = converted;
-});
+const syncChip = $("syncChip");
+const syncChipText = $("syncChipText");
+const syncBadge = $("syncBadge");
 
 const TYPES_WITH_EXTRA = ["checkin", "move", "checkout"];
+const TYPES_WITH_TIME = ["checkin", "checkout"];
+const TYPES_WITH_RULES = ["checkin"]; // 入店(出勤確認)前に必ず確認してもらうルール
+const SHORT_LABEL = { wakeup: "起床", checkin: "出勤", move: "移動", checkout: "退勤" };
 
 let stream = null;
 let pendingType = null;
@@ -66,6 +71,39 @@ let pendingLabel = null;
 let pendingLocation = null;
 let pendingExtra = null;
 let session = null;
+let currentScreen = "screenHome";
+let resultEntryKey = null; // 結果画面に表示中の記録
+
+// ---- 画面切替 ----
+function showScreen(id) {
+  currentScreen = id;
+  document.querySelectorAll(".screen").forEach((s) => { s.hidden = s.id !== id; });
+  document.querySelectorAll(".tab").forEach((t) => t.classList.toggle("active", t.dataset.screen === id));
+  window.scrollTo(0, 0);
+  if (id === "screenRecords") { renderTodayLog(); loadMonthRecords(); }
+  if (id === "screenSync") renderSyncScreen();
+}
+document.querySelectorAll(".tab").forEach((t) => t.addEventListener("click", () => showScreen(t.dataset.screen)));
+$("goRecords").addEventListener("click", () => { monthOffset = 0; monthRecords = []; showScreen("screenRecords"); });
+
+// ---- 時計 ----
+function tickClock() {
+  const d = new Date();
+  const w = ["日", "月", "火", "水", "木", "金", "土"][d.getDay()];
+  $("clockDate").textContent = `${d.getMonth() + 1}月${d.getDate()}日(${w})`;
+  $("clockHm").textContent = `${String(d.getHours()).padStart(2, "0")}:${String(d.getMinutes()).padStart(2, "0")}`;
+  $("clockS").textContent = String(d.getSeconds()).padStart(2, "0");
+}
+tickClock();
+setInterval(tickClock, 1000);
+
+// ---- ログイン状態 ----
+function prefillLoginForm() {
+  try {
+    loginIdInput.value = localStorage.getItem(LAST_LOGIN_ID_KEY) || "";
+    loginPasswordInput.value = localStorage.getItem(LAST_LOGIN_PW_KEY) || "";
+  } catch {}
+}
 
 function loadSession() {
   try {
@@ -98,17 +136,29 @@ function applySession(s) {
   if (session) {
     loginBox.hidden = true;
     appBody.hidden = false;
+    tabbar.hidden = false;
+    meBox.hidden = false;
     sessionNameEl.textContent = session.display_name;
+    avatarEl.textContent = (session.display_name || "?").trim().charAt(0);
+    $("setName").textContent = session.display_name || "";
+    $("setId").textContent = session.login_id || "";
+    $("setStation").textContent = session.nearest_station || "未設定";
+    $("setVersion").textContent = APP_VERSION;
     pruneOldEntries();
-    renderTodayLog();
+    renderTodayList();
+    updateSyncState();
     loadMonthRecords();
+    showScreen("screenHome");
     setTimeout(resendPendingEntries, 1500);
   } else {
     loginBox.hidden = false;
     appBody.hidden = true;
+    tabbar.hidden = true;
+    meBox.hidden = true;
   }
 }
 
+// ---- ユーティリティ ----
 function formatEntryTime(iso) {
   return new Date(iso).toLocaleTimeString("ja-JP", { hour: "2-digit", minute: "2-digit" });
 }
@@ -122,6 +172,63 @@ function formatDateHeading(d) {
   return d.toLocaleDateString("ja-JP", { month: "numeric", day: "numeric", weekday: "short" });
 }
 
+function formatDateTime(d) {
+  return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")} ${formatEntryTime(d)}`;
+}
+
+function ymd(d) {
+  return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`;
+}
+
+function toHalfWidthDigits(str) {
+  return str.replace(/[０-９]/g, (c) => String.fromCharCode(c.charCodeAt(0) - 0xfee0));
+}
+
+amountInput.addEventListener("input", () => {
+  const converted = toHalfWidthDigits(amountInput.value).replace(/[^0-9]/g, "");
+  if (converted !== amountInput.value) amountInput.value = converted;
+});
+
+// ---- 端末内の記録 ----
+function loadEntries() {
+  try {
+    return JSON.parse(localStorage.getItem(STORAGE_KEY) || "[]");
+  } catch {
+    return [];
+  }
+}
+
+// 端末内保存。iPhone は localStorage が約5MBまでなので、容量超過時は
+// 送信済み記録の写真を落として再試行し、それでも入らなければ古い送信済み記録から削除する。
+function saveEntries(entries) {
+  const write = () => localStorage.setItem(STORAGE_KEY, JSON.stringify(entries));
+  try {
+    write();
+    return;
+  } catch (e1) {
+    entries.forEach((e) => { if (e.synced && e.photo) e.photo = null; });
+    try {
+      write();
+      return;
+    } catch (e2) {
+      for (let i = 0; i < 50; i++) {
+        let idx = -1;
+        for (let j = entries.length - 1; j >= 0; j--) {
+          if (entries[j].synced) { idx = j; break; }
+        }
+        if (idx < 0) break;
+        entries.splice(idx, 1);
+        try {
+          write();
+          return;
+        } catch {}
+      }
+      entries.forEach((e) => { e.photo = null; });
+      try { write(); } catch {}
+    }
+  }
+}
+
 // 端末内の記録は今月分だけ残す(月が変わったら前月分は削除)
 function pruneOldEntries() {
   const now = new Date();
@@ -129,15 +236,120 @@ function pruneOldEntries() {
     const d = new Date(e.time);
     return d.getFullYear() === now.getFullYear() && d.getMonth() === now.getMonth();
   });
-  // 送信済みの写真は端末に残さない(容量超過でシャッターが効かなくなるのを防ぐ)
   entries.forEach((e) => { if (e.synced && e.photo) e.photo = null; });
   saveEntries(entries);
 }
 
-let monthRecords = [];
+function entryKey(e) {
+  return e.clientId || (e.type + "|" + e.time);
+}
 
-// 表示中の月(0 = 今月、1 = 先月 …)。最大12か月前まで
-let monthOffset = 0;
+function pendingEntries() {
+  if (!session) return [];
+  return loadEntries().filter((e) => e.loginId === session.login_id && !e.synced);
+}
+
+function setStatus(text, isError = false) {
+  statusEl.textContent = text || "";
+  statusEl.classList.toggle("is-error", Boolean(isError));
+}
+
+// ---- 送信状況の表示 ----
+function updateSyncState() {
+  const pending = pendingEntries();
+  const n = pending.length;
+  syncChip.classList.toggle("pending", n > 0 && !syncing);
+  syncChip.classList.toggle("sending", n > 0 && syncing);
+  syncChipText.textContent = n === 0 ? "すべて送信済み" : syncing ? `送信中... (${n}件)` : `未送信 ${n}件(自動で再送します)`;
+  syncChip.querySelector("svg").innerHTML = n === 0
+    ? '<path d="M3 12l5 5L21 6"/>'
+    : '<path d="M7 18a4 4 0 0 1-.5-8 6 6 0 0 1 11.5 1.5A3.5 3.5 0 0 1 17.5 18z"/><path d="M12 11v4M12 17.5v.5"/>';
+  syncBadge.hidden = n === 0;
+  syncBadge.textContent = String(n);
+  if (currentScreen === "screenSync") renderSyncScreen();
+  if (currentScreen === "screenResult") renderResultScreen();
+}
+
+function entryCardHtml(e, chipHtml) {
+  const sub = [];
+  if (e.route) sub.push(e.route);
+  if (e.amount !== null && e.amount !== undefined) sub.push(`¥ ${Number(e.amount).toLocaleString("ja-JP")}`);
+  return `
+    <div class="result-card" style="margin:0 0 10px">
+      <div class="r1"><span>${SHORT_LABEL[e.type] || e.label}&nbsp;&nbsp;${formatEntryTime(e.time)}</span>${chipHtml}</div>
+      ${sub.length ? `<div class="r2">${sub.join("&nbsp;&nbsp;")}</div>` : ""}
+      <div class="r3">保存日時&nbsp;&nbsp;${formatDateTime(new Date(e.savedAt || e.time))}</div>
+    </div>`;
+}
+
+function renderSyncScreen() {
+  const list = $("syncList");
+  const pending = pendingEntries().sort((a, b) => new Date(a.time) - new Date(b.time));
+  const note = $("syncNote");
+  const btn = $("syncResend");
+  if (pending.length === 0) {
+    list.innerHTML = `<div class="empty">未送信の記録はありません<br><span style="font-size:12.5px">すべてサーバーに送信済みです</span></div>`;
+    note.textContent = "";
+    btn.hidden = true;
+    return;
+  }
+  list.innerHTML = pending.map((e) => entryCardHtml(e, `<span class="chip">${syncing ? "送信中" : "送信待ち"}</span>`)).join("");
+  note.textContent = "通信が戻ると自動で送信します。送信が終わるまで、アプリやブラウザのデータを削除しないでください。";
+  btn.hidden = false;
+  btn.disabled = syncing;
+}
+$("syncResend").addEventListener("click", () => resendPendingEntries(true));
+
+// ---- 結果画面 ----
+function showResultScreen(entry) {
+  resultEntryKey = entryKey(entry);
+  showScreen("screenResult");
+  renderResultScreen();
+}
+
+function renderResultScreen() {
+  if (!resultEntryKey) return;
+  const entry = loadEntries().find((e) => entryKey(e) === resultEntryKey);
+  if (!entry) return;
+  const icon = $("resultIcon");
+  const synced = Boolean(entry.synced);
+  const sending = inFlight.has(resultEntryKey);
+  const failed = !synced && !sending && entry.lastError;
+  icon.innerHTML = synced
+    ? '<svg viewBox="0 0 24 24"><path d="M4 12l5 5L20 6"/></svg>'
+    : '<svg viewBox="0 0 24 24"><path d="M7 18a4 4 0 0 1-.5-8 6 6 0 0 1 11.5 1.5A3.5 3.5 0 0 1 17.5 18z"/><path d="M4 4l16 16"/></svg>';
+  $("resultTitle").textContent = synced ? "送信しました" : sending ? "送信しています" : "端末に保存しました";
+  $("resultText").innerHTML = synced
+    ? "サーバーに記録されました。"
+    : "通信が戻ると自動で送信します。<br>もう一度打刻する必要はありません。";
+  $("resultHead").innerHTML = `${SHORT_LABEL[entry.type] || entry.label}&nbsp;&nbsp;${formatEntryTime(entry.time)}`;
+  const chip = $("resultChip");
+  chip.textContent = synced ? "送信済み" : sending ? "送信中" : "送信待ち";
+  chip.className = "chip" + (synced ? " ok" : "");
+  const sub = [];
+  if (entry.route) sub.push(entry.route);
+  if (entry.amount !== null && entry.amount !== undefined) sub.push(`¥ ${Number(entry.amount).toLocaleString("ja-JP")}`);
+  $("resultSub").innerHTML = sub.join("&nbsp;&nbsp;");
+  $("resultSaved").innerHTML = `保存日時&nbsp;&nbsp;${formatDateTime(new Date(entry.savedAt || entry.time))}`;
+  const note = $("resultNote");
+  if (synced) {
+    note.textContent = entry.address ? `記録地点: ${entry.address}` : "";
+    if (entry.locationMismatch) note.textContent += (note.textContent ? "\n" : "") + "⚠ 登録された最寄駅から離れた場所からの打刻です";
+  } else if (failed) {
+    note.textContent = `前回の送信エラー: ${entry.lastError}。送信が終わるまで、アプリやブラウザのデータを削除しないでください。`;
+  } else {
+    note.textContent = "送信が終わるまで、アプリやブラウザのデータを削除しないでください。";
+  }
+  const resend = $("resultResend");
+  resend.hidden = synced;
+  resend.disabled = sending;
+}
+$("resultResend").addEventListener("click", () => resendPendingEntries(true));
+$("resultHome").addEventListener("click", () => { resultEntryKey = null; showScreen("screenHome"); });
+
+// ---- 今日の記録(ホーム)と月別の記録 ----
+let monthRecords = [];
+let monthOffset = 0; // 表示中の月(0 = 今月、1 = 先月 …)。最大12か月前まで
 
 function viewedMonth() {
   const d = new Date();
@@ -146,18 +358,8 @@ function viewedMonth() {
   return d;
 }
 
-function renderTodayLog() {
-  if (!session) return;
-  const vm = viewedMonth();
-  const title = document.getElementById("todayLogTitle");
-  if (title) title.textContent = `${vm.getFullYear()}年${vm.getMonth() + 1}月の記録`;
-  const prevBtn = document.getElementById("monthPrev");
-  const nextBtn = document.getElementById("monthNext");
-  if (prevBtn) prevBtn.disabled = monthOffset >= 12;
-  if (nextBtn) nextBtn.disabled = monthOffset <= 0;
-
-  // サーバーに未送信の端末内記録(今月分)を先頭に出す
-  const pending = (monthOffset === 0 ? loadEntries() : [])
+function mergedItems(forCurrentMonth) {
+  const pending = (forCurrentMonth ? loadEntries() : [])
     .filter((e) => e.loginId === session.login_id && !e.synced)
     .map((e) => ({
       label: e.label,
@@ -177,35 +379,51 @@ function renderTodayLog() {
     pending: false,
     location_mismatch: r.location_mismatch,
   }));
-  const items = [...pending, ...synced].sort((a, b) => b.date - a.date);
+  return [...pending, ...synced].sort((a, b) => b.date - a.date);
+}
 
+function itemHtml(e) {
+  const subParts = [];
+  if (e.transport_method) subParts.push(e.transport_method);
+  if (e.route) subParts.push(e.route);
+  if (e.amount !== null && e.amount !== undefined) subParts.push(`¥${Number(e.amount).toLocaleString("ja-JP")}`);
+  return `
+    <div class="log-item ${e.pending ? "pending" : ""}">
+      <span class="label">${e.label}</span>
+      <span class="time">${formatEntryTime(e.date)}</span>
+      ${subParts.length ? `<span class="sub">${subParts.join(" ・ ")}</span>` : ""}
+      ${e.location_mismatch ? '<span class="warn">⚠ 最寄駅から離れています</span>' : ""}
+    </div>`;
+}
+
+function renderTodayList() {
+  if (!session) return;
+  const today = new Date().toDateString();
+  const items = (monthOffset === 0 ? mergedItems(true) : []).filter((e) => e.date.toDateString() === today);
+  todayList.innerHTML = items.length === 0
+    ? `<div class="empty">まだ記録がありません</div>`
+    : items.map(itemHtml).join("");
+}
+
+function renderTodayLog() {
+  if (!session) return;
+  const vm = viewedMonth();
+  $("todayLogTitle").textContent = `${vm.getFullYear()}年${vm.getMonth() + 1}月の記録`;
+  $("monthPrev").disabled = monthOffset >= 12;
+  $("monthNext").disabled = monthOffset <= 0;
+
+  const items = mergedItems(monthOffset === 0);
   if (items.length === 0) {
-    todayLogList.innerHTML = `<div class="today-log-empty">${monthOffset === 0 ? "まだ今月の記録はありません" : "この月の記録はありません"}</div>`;
+    todayLogList.innerHTML = `<div class="empty">${monthOffset === 0 ? "まだ今月の記録はありません" : "この月の記録はありません"}</div>`;
     return;
   }
-
   let lastDay = "";
-  todayLogList.innerHTML = items
-    .map((e) => {
-      const subParts = [];
-      if (e.transport_method) subParts.push(e.transport_method);
-      if (e.route) subParts.push(e.route);
-      if (e.amount !== null && e.amount !== undefined) {
-        subParts.push(`&yen;${Number(e.amount).toLocaleString("ja-JP")}`);
-      }
-      if (e.pending) subParts.push("送信中...");
-      const dayKey = e.date.toDateString();
-      const heading = dayKey !== lastDay ? `<div class="today-log-date">${formatDateHeading(e.date)}</div>` : "";
-      lastDay = dayKey;
-      return `${heading}
-        <div class="today-log-item ${e.pending ? "pending" : ""}">
-          <span class="label">${e.label}</span>
-          <span class="time">${formatEntryTime(e.date)}</span>
-          ${subParts.length ? `<span class="sub">${subParts.join(" ・ ")}</span>` : ""}
-          ${e.location_mismatch ? '<span class="warn">⚠ 最寄駅から離れています</span>' : ""}
-        </div>`;
-    })
-    .join("");
+  todayLogList.innerHTML = items.map((e) => {
+    const dayKey = e.date.toDateString();
+    const heading = dayKey !== lastDay ? `<div class="log-date">${formatDateHeading(e.date)}</div>` : "";
+    lastDay = dayKey;
+    return heading + itemHtml(e);
+  }).join("");
 }
 
 async function loadMonthRecords() {
@@ -213,26 +431,39 @@ async function loadMonthRecords() {
   try {
     const vm = viewedMonth();
     const monthParam = `${vm.getFullYear()}-${String(vm.getMonth() + 1).padStart(2, "0")}`;
-    const url = CONFIG.API_URL.replace(/\/save\.php$/, "/records.php") +
-      "?login_id=" + encodeURIComponent(session.login_id) + "&month=" + monthParam;
+    const url = apiUrl("records.php") + "?login_id=" + encodeURIComponent(session.login_id) + "&month=" + monthParam;
     const res = await fetch(url, { headers: { "X-App-Token": CONFIG.APP_TOKEN || "" } });
     const data = await res.json();
     if (res.ok && data.ok && data.month === monthParam) {
       monthRecords = data.records || [];
       renderTodayLog();
+      if (monthOffset === 0) renderTodayList();
     }
   } catch {
     // オフライン時は端末内の記録のみ表示
   }
 }
 
+$("monthPrev").addEventListener("click", () => {
+  if (monthOffset >= 12) return;
+  monthOffset++;
+  monthRecords = [];
+  renderTodayLog();
+  loadMonthRecords();
+});
+$("monthNext").addEventListener("click", () => {
+  if (monthOffset <= 0) return;
+  monthOffset--;
+  monthRecords = [];
+  renderTodayLog();
+  loadMonthRecords();
+});
+
 // 起動時にサーバーから最新のアカウント情報(氏名・最寄駅)を取り直す。
-// 再ログインしなくても管理画面での変更が反映され、無効化されたアカウントは自動でログアウトする。
 async function refreshProfile() {
   if (!session || !CONFIG.API_URL) return;
   try {
-    const url = CONFIG.API_URL.replace(/\/save\.php$/, "/profile.php") +
-      "?login_id=" + encodeURIComponent(session.login_id);
+    const url = apiUrl("profile.php") + "?login_id=" + encodeURIComponent(session.login_id);
     const res = await fetch(url, { headers: { "X-App-Token": CONFIG.APP_TOKEN || "" } });
     const data = await res.json();
     if (res.status === 401) {
@@ -250,29 +481,18 @@ async function refreshProfile() {
         logged_in_at: session.logged_in_at,
       };
       localStorage.setItem(SESSION_KEY, JSON.stringify(updated));
-      applySession(updated);
+      session = updated;
+      sessionNameEl.textContent = updated.display_name;
+      avatarEl.textContent = (updated.display_name || "?").trim().charAt(0);
+      $("setName").textContent = updated.display_name || "";
+      $("setStation").textContent = updated.nearest_station || "未設定";
     }
   } catch {
     // オフライン等で取れなくても保存済みのセッションで続行
   }
 }
 
-{
-  const saved = loadSession();
-  if (saved && isSessionExpired(saved)) {
-    expireSession();
-  } else {
-    applySession(saved);
-    refreshProfile();
-  }
-}
-if (!session) prefillLoginForm();
-// アプリを開いたままでも期限が来たらログアウトする
-setInterval(checkSessionExpiry, 60 * 1000);
-document.addEventListener("visibilitychange", () => {
-  if (!document.hidden) checkSessionExpiry();
-});
-
+// ---- ログイン / ログアウト ----
 loginBtn.addEventListener("click", async () => {
   const loginId = loginIdInput.value.trim();
   const password = loginPasswordInput.value;
@@ -292,18 +512,13 @@ loginBtn.addEventListener("click", async () => {
 
   loginBtn.disabled = true;
   try {
-    const res = await fetch(loginApiUrl(), {
+    const res = await fetch(apiUrl("login.php"), {
       method: "POST",
-      headers: {
-        "Content-Type": "application/json",
-        "X-App-Token": CONFIG.APP_TOKEN || "",
-      },
+      headers: { "Content-Type": "application/json", "X-App-Token": CONFIG.APP_TOKEN || "" },
       body: JSON.stringify({ login_id: loginId, password }),
     });
     const data = await res.json();
-    if (!res.ok || !data.ok) {
-      throw new Error(data.error || "ログインに失敗しました");
-    }
+    if (!res.ok || !data.ok) throw new Error(data.error || "ログインに失敗しました");
     const newSession = {
       login_id: data.login_id,
       display_name: data.display_name,
@@ -328,52 +543,7 @@ logoutBtn.addEventListener("click", () => {
   prefillLoginForm();
 });
 
-function loadEntries() {
-  try {
-    return JSON.parse(localStorage.getItem(STORAGE_KEY) || "[]");
-  } catch {
-    return [];
-  }
-}
-
-// 端末内保存。iPhone は localStorage が約5MBまでなので、容量超過時は
-// 送信済み記録の写真を落として再試行し、それでも入らなければ古い送信済み記録から削除する。
-function saveEntries(entries) {
-  const write = () => localStorage.setItem(STORAGE_KEY, JSON.stringify(entries));
-  try {
-    write();
-    return;
-  } catch (e1) {
-    entries.forEach((e) => { if (e.synced && e.photo) e.photo = null; });
-    try {
-      write();
-      return;
-    } catch (e2) {
-      // 送信済みの古いものから順に削除して再試行(未送信は残す)
-      for (let i = 0; i < 50; i++) {
-        let idx = -1;
-        for (let j = entries.length - 1; j >= 0; j--) {
-          if (entries[j].synced) { idx = j; break; }
-        }
-        if (idx < 0) break;
-        entries.splice(idx, 1);
-        try {
-          write();
-          return;
-        } catch {}
-      }
-      // 最終手段: 未送信の写真も落として保存(記録自体は失わない)
-      entries.forEach((e) => { e.photo = null; });
-      try { write(); } catch {}
-    }
-  }
-}
-
-function setStatus(text, isError = false) {
-  statusEl.textContent = text || "";
-  statusEl.classList.toggle("is-error", Boolean(isError));
-}
-
+// ---- 位置情報 ----
 function getLocation() {
   return new Promise((resolve) => {
     if (!navigator.geolocation) {
@@ -381,19 +551,14 @@ function getLocation() {
       return;
     }
     navigator.geolocation.getCurrentPosition(
-      (pos) => {
-        resolve({
-          lat: pos.coords.latitude,
-          lng: pos.coords.longitude,
-          accuracy: pos.coords.accuracy,
-        });
-      },
+      (pos) => resolve({ lat: pos.coords.latitude, lng: pos.coords.longitude, accuracy: pos.coords.accuracy }),
       () => resolve(null),
       { enableHighAccuracy: true, timeout: 8000, maximumAge: 0 }
     );
   });
 }
 
+// ---- 経路の履歴 ----
 function splitRoute(route) {
   const parts = String(route || "").split("→").map((s) => s.trim());
   return parts.length >= 2 ? { from: parts[0], to: parts.slice(1).join(" → ") } : { from: route || "", to: "" };
@@ -412,21 +577,17 @@ function renderHistory(items) {
   stationList.innerHTML = "";
   historyTitle.hidden = items.length === 0;
   if (items.length === 0) return;
-
   const stations = new Set();
   items.forEach((item) => {
     const r = splitRoute(item.route);
     if (r.from) stations.add(r.from);
     if (r.to) stations.add(r.to);
-
     const chip = document.createElement("button");
     chip.type = "button";
     chip.className = "history-chip";
     const parts = [item.route];
     if (item.transport_method) parts.push(item.transport_method);
-    if (item.amount !== null && item.amount !== undefined) {
-      parts.push(`¥${Number(item.amount).toLocaleString("ja-JP")}`);
-    }
+    if (item.amount !== null && item.amount !== undefined) parts.push(`¥${Number(item.amount).toLocaleString("ja-JP")}`);
     chip.textContent = parts.join(" ・ ");
     chip.addEventListener("click", () => applyHistoryItem(item));
     historyChips.appendChild(chip);
@@ -441,8 +602,7 @@ function renderHistory(items) {
 async function loadHistory() {
   if (!CONFIG.API_URL || !session) return;
   try {
-    const url = CONFIG.API_URL.replace(/\/save\.php$/, "/history.php") +
-      "?login_id=" + encodeURIComponent(session.login_id);
+    const url = apiUrl("history.php") + "?login_id=" + encodeURIComponent(session.login_id);
     const res = await fetch(url, { headers: { "X-App-Token": CONFIG.APP_TOKEN || "" } });
     const data = await res.json();
     if (res.ok && data.ok) renderHistory(data.history || []);
@@ -451,21 +611,18 @@ async function loadHistory() {
   }
 }
 
-const TYPES_WITH_TIME = ["checkin", "checkout"];
-// 入店(出勤確認)前に必ず確認してもらうルール。チェック状況は rulesField 内のチェックボックスで持つ
-const TYPES_WITH_RULES = ["checkin"];
-const rulesField = document.getElementById("rulesField");
+// ---- 入力画面(1/2) ----
+for (let h = 0; h < 24; h++) {
+  for (const m of [0, 15, 30, 45]) {
+    const opt = document.createElement("option");
+    opt.value = `${h}:${m}`;
+    opt.textContent = `${String(h).padStart(2, "0")}:${String(m).padStart(2, "0")}`;
+    timeSelect.appendChild(opt);
+  }
+}
+
 function ruleChecks() {
   return Array.from(document.querySelectorAll("#rulesList .rule-check"));
-}
-const timeField = document.getElementById("timeField");
-const timeHourSelect = document.getElementById("timeHour");
-const timeMinuteSelect = document.getElementById("timeMinute");
-for (let h = 0; h < 24; h++) {
-  const opt = document.createElement("option");
-  opt.value = String(h);
-  opt.textContent = String(h).padStart(2, "0");
-  timeHourSelect.appendChild(opt);
 }
 
 function setTimePickerToNow() {
@@ -477,23 +634,31 @@ function setTimePickerToNow() {
     minute = 0;
     hour = (hour + 1) % 24;
   }
-  timeHourSelect.value = String(hour);
-  timeMinuteSelect.value = String(minute);
+  timeSelect.value = `${hour}:${minute}`;
+  // 対象日は今日(前日まで遡れる。打刻忘れ用)
+  const today = new Date();
+  const yesterday = new Date(today);
+  yesterday.setDate(today.getDate() - 1);
+  recordDateInput.value = ymd(today);
+  recordDateInput.max = ymd(today);
+  recordDateInput.min = ymd(yesterday);
 }
 
-// 選択された時刻を「今日のその時刻」として返す(選択欄が非表示なら現在時刻)
+// 選択された日時を返す(選択欄が非表示なら現在時刻)
 function selectedRecordTime() {
   if (timeField.hidden) return new Date();
-  const d = new Date();
-  d.setHours(Number(timeHourSelect.value), Number(timeMinuteSelect.value), 0, 0);
+  const [h, m] = timeSelect.value.split(":").map(Number);
+  const d = recordDateInput.value ? new Date(recordDateInput.value + "T00:00:00") : new Date();
+  d.setHours(h, m, 0, 0);
   return d;
 }
 
 function openExtraForm(type, label) {
   pendingType = type;
   pendingLabel = label;
-  extraTitle.textContent = label;
+  extraTitle.textContent = `${SHORT_LABEL[type]}の入力`;
   timeField.hidden = !TYPES_WITH_TIME.includes(type);
+  timeLabel.textContent = `${SHORT_LABEL[type]}時刻(15分)`;
   if (!timeField.hidden) setTimePickerToNow();
   rulesField.hidden = !TYPES_WITH_RULES.includes(type);
   ruleChecks().forEach((c) => { c.checked = false; });
@@ -502,16 +667,20 @@ function openExtraForm(type, label) {
   routeToInput.value = "";
   amountInput.value = "";
   extraStatusEl.textContent = "";
-  extraStatusEl.classList.remove("is-error");
-  extraBox.hidden = false;
-  extraBox.scrollIntoView({ behavior: "smooth", block: "center" });
+  showScreen("screenInput");
   loadHistory();
 }
 
 extraCancel.addEventListener("click", () => {
-  extraBox.hidden = true;
   pendingType = null;
   pendingLabel = null;
+  showScreen("screenHome");
+});
+
+$("routeSwap").addEventListener("click", () => {
+  const a = routeFromInput.value;
+  routeFromInput.value = routeToInput.value;
+  routeToInput.value = a;
 });
 
 extraNext.addEventListener("click", () => {
@@ -522,8 +691,11 @@ extraNext.addEventListener("click", () => {
   const amount = amountInput.value;
 
   if (!transportMethod || !route || amount === "") {
-    extraStatusEl.textContent = "移動手段・出発駅・到着駅・金額はすべて入力してください";
-    extraStatusEl.classList.add("is-error");
+    extraStatusEl.textContent = "移動手段・出発・到着・交通費はすべて入力してください";
+    return;
+  }
+  if (!timeField.hidden && !recordDateInput.value) {
+    extraStatusEl.textContent = "対象日を選択してください";
     return;
   }
 
@@ -532,7 +704,6 @@ extraNext.addEventListener("click", () => {
     const checks = ruleChecks();
     if (checks.some((c) => !c.checked)) {
       extraStatusEl.textContent = "入店前のルール確認にすべてチェックしてください";
-      extraStatusEl.classList.add("is-error");
       return;
     }
     rulesConfirmed = checks.map((c) => c.value);
@@ -545,39 +716,44 @@ extraNext.addEventListener("click", () => {
     recordTime: selectedRecordTime().toISOString(),
     rulesConfirmed,
   };
-  extraBox.hidden = true;
   openCamera(pendingType, pendingLabel, extra);
 });
 
+// ---- カメラ(2/2) ----
 async function openCamera(type, label, extra) {
   if (!session) {
     setStatus("ログインしてください", true);
     return;
   }
-
   pendingType = type;
   pendingLabel = label;
   pendingExtra = extra || null;
-  setStatus(`${label}: 位置情報を取得中...`);
+
+  const busyTarget = currentScreen === "screenInput" ? extraStatusEl : statusEl;
+  const setBusy = (t, err) => {
+    if (busyTarget === extraStatusEl) { extraStatusEl.textContent = t; }
+    else setStatus(t, err);
+  };
+  extraNext.disabled = true;
+  setBusy(`${label}: 位置情報を取得中...`, false);
   const location = await getLocation();
+  extraNext.disabled = false;
   if (!location) {
-    setStatus("位置情報を取得できませんでした。GPSを有効にして再度お試しください。", true);
+    setBusy("位置情報を取得できませんでした。端末の設定で位置情報を許可してから再度お試しください。", true);
     return;
   }
   pendingLocation = location;
-  setStatus("");
+  setBusy("", false);
 
   try {
-    stream = await navigator.mediaDevices.getUserMedia({
-      video: { facingMode: "user" },
-      audio: false,
-    });
+    stream = await navigator.mediaDevices.getUserMedia({ video: { facingMode: "user" }, audio: false });
     video.srcObject = stream;
+    camTitle.textContent = `${SHORT_LABEL[type]}の撮影`;
     modal.classList.add("open");
     camShot.disabled = false;
     try { await video.play(); } catch {}
   } catch (err) {
-    setStatus("カメラを使用できませんでした。カメラへのアクセスを許可してから再度お試しください。", true);
+    setBusy("カメラを使用できませんでした。カメラへのアクセスを許可してから再度お試しください。", true);
   }
 }
 
@@ -599,7 +775,6 @@ function takeShot() {
   shotLock = nowTs;
   if (!stream) return;
   if (video.readyState < 2) {
-    // モーダルの裏にある status では見えないので、カメラ画面内の案内文に出す
     if (camHint) camHint.textContent = "カメラ準備中です。1〜2秒待ってからもう一度押してください";
     shotLock = 0;
     return;
@@ -611,8 +786,7 @@ function takeShot() {
     const h = video.videoHeight || 640;
     canvas.width = w;
     canvas.height = h;
-    const ctx = canvas.getContext("2d");
-    ctx.drawImage(video, 0, 0, w, h);
+    canvas.getContext("2d").drawImage(video, 0, 0, w, h);
     photo = canvas.toDataURL("image/jpeg", 0.7);
   } catch (err) {
     photo = null; // 撮影に失敗しても打刻自体は進める
@@ -624,6 +798,7 @@ function takeShot() {
     addEntry(pendingType, pendingLabel, pendingLocation, photo, pendingExtra);
   } catch (err) {
     const reason = err && err.message ? err.message : String(err);
+    showScreen("screenHome");
     setStatus(`${pendingLabel}: 記録に失敗しました(${reason})。もう一度お試しください`, true);
   }
 }
@@ -635,6 +810,7 @@ function addEntry(type, label, location, photo, extra) {
     type,
     label,
     time: (extra && extra.recordTime) || new Date().toISOString(),
+    savedAt: new Date().toISOString(),
     location,
     photo,
     transportMethod: extra ? extra.transportMethod : null,
@@ -647,32 +823,28 @@ function addEntry(type, label, location, photo, extra) {
   const entries = loadEntries();
   entries.unshift(entry);
   saveEntries(entries);
-  setStatus(`${label} を記録しました`);
-  renderTodayLog();
-
+  setStatus("");
+  renderTodayList();
+  updateSyncState();
+  showResultScreen(entry);
   syncEntry(entry);
 }
 
+// ---- サーバー送信 ----
 let syncing = false;
 const inFlight = new Set(); // 送信中の記録(同じ記録を同時に二重送信しないため)
-
-function entryKey(e) {
-  return e.clientId || (e.type + "|" + e.time);
-}
 
 async function syncEntry(entry) {
   if (!CONFIG.API_URL) return false;
   const key = entryKey(entry);
   if (inFlight.has(key)) return false;
   inFlight.add(key);
+  updateSyncState();
 
   try {
     const res = await fetch(CONFIG.API_URL, {
       method: "POST",
-      headers: {
-        "Content-Type": "application/json",
-        "X-App-Token": CONFIG.APP_TOKEN || "",
-      },
+      headers: { "Content-Type": "application/json", "X-App-Token": CONFIG.APP_TOKEN || "" },
       body: JSON.stringify({
         login_id: entry.loginId,
         type: entry.type,
@@ -698,34 +870,42 @@ async function syncEntry(entry) {
     if (!res.ok || !data.ok) throw new Error(data.error || "HTTP " + res.status);
 
     const entries = loadEntries();
-    const target = entries.find((e) => e.time === entry.time && e.type === entry.type);
+    const target = entries.find((e) => entryKey(e) === key);
     if (target) {
       target.synced = true;
       target.address = data.address || null;
+      target.locationMismatch = Boolean(data.location_mismatch);
+      target.lastError = null;
       target.photo = null; // 送信済みの写真は端末に残さない(容量対策)
       saveEntries(entries);
     }
-    setStatus(`${entry.label} を記録しました`);
-    renderTodayLog();
+    renderTodayList();
     loadMonthRecords();
     return true;
   } catch (err) {
     const reason = err && err.message ? err.message : "通信エラー";
-    setStatus(`${entry.label}: サーバー送信に失敗(${reason})。端末内に保存済みで、自動で再送します`, true);
+    const entries = loadEntries();
+    const target = entries.find((e) => entryKey(e) === key);
+    if (target) {
+      target.lastError = reason;
+      saveEntries(entries);
+    }
     return false;
   } finally {
     inFlight.delete(key);
+    updateSyncState();
   }
 }
 
-// 未送信(送信中...)の記録を自動で再送する。アプリを開いたとき・画面に戻ったとき・1分ごと。
-async function resendPendingEntries() {
-  if (syncing || !session || !CONFIG.API_URL || !navigator.onLine) return;
-  const pending = loadEntries().filter((e) => e.loginId === session.login_id && !e.synced);
+// 未送信の記録を自動で再送する。アプリを開いたとき・画面に戻ったとき・1分ごと・手動。
+async function resendPendingEntries(manual = false) {
+  if (syncing || !session || !CONFIG.API_URL) return;
+  if (!navigator.onLine && !manual) return;
+  const pending = pendingEntries();
   if (pending.length === 0) return;
   syncing = true;
+  updateSyncState();
   try {
-    // 古いものから順に1件ずつ送る(失敗したらそこで止めて次回に回す)
     pending.sort((a, b) => new Date(a.time) - new Date(b.time));
     for (const entry of pending) {
       const ok = await syncEntry(entry);
@@ -733,46 +913,24 @@ async function resendPendingEntries() {
     }
   } finally {
     syncing = false;
+    updateSyncState();
   }
 }
 
-// 出発駅と到着駅をワンタッチで入れ替え(帰りの入力用)
-document.getElementById("routeSwap").addEventListener("click", () => {
-  const a = routeFromInput.value;
-  routeFromInput.value = routeToInput.value;
-  routeToInput.value = a;
-});
-
-document.getElementById("monthPrev").addEventListener("click", () => {
-  if (monthOffset >= 12) return;
-  monthOffset++;
-  monthRecords = [];
-  renderTodayLog();
-  loadMonthRecords();
-});
-document.getElementById("monthNext").addEventListener("click", () => {
-  if (monthOffset <= 0) return;
-  monthOffset--;
-  monthRecords = [];
-  renderTodayLog();
-  loadMonthRecords();
-});
-
 setInterval(resendPendingEntries, 60 * 1000);
-window.addEventListener("online", resendPendingEntries);
+window.addEventListener("online", () => resendPendingEntries());
 document.addEventListener("visibilitychange", () => {
-  if (!document.hidden) resendPendingEntries();
+  if (!document.hidden) { checkSessionExpiry(); resendPendingEntries(); }
 });
+setInterval(checkSessionExpiry, 60 * 1000);
 
+// ---- 打刻ボタン ----
 document.querySelectorAll(".action-btn").forEach((btn) => {
   btn.addEventListener("click", () => {
     const type = btn.dataset.type;
     const label = btn.dataset.label;
-    if (TYPES_WITH_EXTRA.includes(type)) {
-      openExtraForm(type, label);
-    } else {
-      openCamera(type, label, null);
-    }
+    if (TYPES_WITH_EXTRA.includes(type)) openExtraForm(type, label);
+    else openCamera(type, label, null);
   });
 });
 
@@ -786,6 +944,18 @@ if (window.PointerEvent) {
 }
 camShot.addEventListener("click", takeShot);
 camCancel.addEventListener("click", closeCamera);
+
+// ---- 起動 ----
+{
+  const saved = loadSession();
+  if (saved && isSessionExpired(saved)) {
+    expireSession();
+  } else {
+    applySession(saved);
+    refreshProfile();
+  }
+}
+if (!session) prefillLoginForm();
 
 if ("serviceWorker" in navigator) {
   window.addEventListener("load", () => {

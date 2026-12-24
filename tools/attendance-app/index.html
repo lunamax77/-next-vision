@@ -4,548 +4,515 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>勤怠確認</title>
-<link rel="manifest" href="manifest.json?v=2">
+<link rel="manifest" href="manifest.json?v=3">
 <link rel="icon" href="icon-192.png?v=2">
 <link rel="apple-touch-icon" href="apple-touch-icon-v2.png">
-<meta name="theme-color" content="#111013">
+<meta name="theme-color" content="#ffffff">
 <meta name="apple-mobile-web-app-capable" content="yes">
-<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
 <meta name="apple-mobile-web-app-title" content="勤怠確認">
 <style>
   :root{
-    --bg:#111013;
-    --surface:#18171b;
-    --surface-2:#201f24;
-    --border:#2e2c31;
-    --border-soft:#26242a;
-    --text:#f1efe9;
-    --text-sub:#938f92;
-    --text-faint:#615e63;
-    --accent:#c7a15f;
-    --accent-dim:#8a7548;
-    --ok:#7fae8e;
-    --danger:#c47a6c;
+    --bg:#f4f7f6;
+    --surface:#ffffff;
+    --surface-2:#eef4f2;
+    --border:#d9e3df;
+    --border-soft:#e6eeeb;
+    --text:#13302a;
+    --text-sub:#5b6f69;
+    --text-faint:#8d9c97;
+    --primary:#0f6b5c;
+    --primary-dark:#0b5347;
+    --primary-soft:#dff0eb;
+    --danger:#c0392b;
+    --danger-soft:#fdecea;
+    --warn:#b7791f;
+    --warn-soft:#fff4dc;
+    --ok:#0f6b5c;
+    --ok-soft:#dff0eb;
+    --radius:14px;
+    --tabbar-h:64px;
   }
   *{box-sizing:border-box;}
-  html,body{background:var(--bg);}
+  html,body{height:100%;}
   body{
     margin:0;
-    font-family:"Meiryo","メイリオ",-apple-system,BlinkMacSystemFont,"Hiragino Sans",sans-serif;
     background:var(--bg);
     color:var(--text);
+    font-family:"Meiryo","メイリオ",-apple-system,BlinkMacSystemFont,"Hiragino Sans",sans-serif;
     -webkit-font-smoothing:antialiased;
+    -webkit-tap-highlight-color:transparent;
   }
+  button,input,select{font-family:inherit;font-size:inherit;color:inherit;}
+  button{cursor:pointer;}
+  [hidden]{display:none !important;}
 
   .app{
-    max-width:440px;
+    max-width:480px;
     margin:0 auto;
-    padding:36px 22px 48px;
+    min-height:100%;
+    padding:0 16px calc(var(--tabbar-h) + 24px + env(safe-area-inset-bottom));
   }
 
-  header{
-    padding-bottom:22px;
-    border-bottom:1px solid var(--border-soft);
-    margin-bottom:28px;
+  /* ---------- ヘッダー ---------- */
+  .topbar{
+    display:flex;align-items:center;justify-content:space-between;
+    padding:calc(10px + env(safe-area-inset-top)) 0 10px;
   }
-  header h1{
-    font-family:inherit;
-    font-weight:600;
-    font-size:21px;
-    letter-spacing:.02em;
-    margin:0;
-    color:var(--text);
-    text-wrap:balance;
+  .brand{display:flex;align-items:center;gap:10px;font-weight:700;font-size:17px;}
+  .brand-logo{
+    width:36px;height:36px;border-radius:50%;
+    background:var(--primary);color:#fff;
+    display:flex;align-items:center;justify-content:center;
   }
-
-  .name-box{
-    margin-bottom:26px;
-  }
-  .name-box label{
-    display:block;
-    font-size:10.5px;
-    letter-spacing:.12em;
-    text-transform:uppercase;
-    color:var(--text-faint);
-    margin-bottom:8px;
-  }
-  .name-box input{
-    width:100%;
-    padding:10px 2px;
-    border:none;
-    border-bottom:1px solid var(--border);
-    background:transparent;
-    color:var(--text);
-    font-family:inherit;
-    font-size:15px;
-    transition:border-color .15s ease;
-  }
-  .name-box input::placeholder{color:var(--text-faint);}
-  .name-box input:focus{
-    outline:none;
-    border-bottom-color:var(--accent);
+  .brand-logo svg{width:20px;height:20px;stroke:#fff;fill:none;stroke-width:2;}
+  .me{display:flex;align-items:center;gap:8px;font-size:14px;font-weight:700;}
+  .avatar{
+    width:32px;height:32px;border-radius:50%;
+    background:var(--primary-soft);color:var(--primary);
+    display:flex;align-items:center;justify-content:center;
+    font-size:13px;font-weight:700;
   }
 
-  .login-box{
-    margin-top:8px;
+  /* ---------- ログイン ---------- */
+  .login-card{
+    background:var(--surface);border:1px solid var(--border);border-radius:var(--radius);
+    padding:22px 18px;margin-top:24px;
   }
-  .login-box .name-box{
-    margin-bottom:18px;
+  .login-card h2{margin:0 0 4px;font-size:18px;}
+  .login-card p{margin:0 0 18px;color:var(--text-sub);font-size:13px;}
+  .field{margin-bottom:14px;}
+  .field label{display:block;font-size:12.5px;font-weight:700;color:var(--text-sub);margin-bottom:6px;}
+  .field label .req{color:var(--danger);margin-left:2px;}
+  .field input:not([type="checkbox"]),.field select{
+    width:100%;height:46px;padding:0 12px;
+    border:1px solid var(--border);border-radius:12px;background:#fff;
+    font-size:16px;outline:none;-webkit-appearance:none;appearance:none;
   }
-  .login-btn{
-    width:100%;
-    padding:12px;
-    border:1px solid var(--accent-dim);
-    background:transparent;
-    color:var(--accent);
-    font-family:inherit;
-    font-size:13px;
-    font-weight:500;
-    letter-spacing:.03em;
-    cursor:pointer;
-    transition:background-color .15s ease, color .15s ease;
+  .field select{
+    background-image:url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='12' height='8' viewBox='0 0 12 8'><path d='M1 1l5 5 5-5' fill='none' stroke='%235b6f69' stroke-width='2' stroke-linecap='round'/></svg>");
+    background-repeat:no-repeat;background-position:right 12px center;padding-right:32px;
   }
-  .login-btn:hover{background:var(--accent);color:#161310;}
-  #loginError{margin-top:12px;margin-bottom:0;}
+  .field input:focus,.field select:focus{border-color:var(--primary);box-shadow:0 0 0 3px rgba(15,107,92,.15);}
+  .field input::placeholder{color:var(--text-faint);}
+  .btn{
+    width:100%;height:50px;border-radius:12px;border:none;
+    background:var(--primary);color:#fff;font-weight:700;font-size:15.5px;
+    display:flex;align-items:center;justify-content:center;gap:8px;
+  }
+  .btn:active{background:var(--primary-dark);}
+  .btn:disabled{opacity:.55;}
+  .btn svg{width:18px;height:18px;stroke:#fff;fill:none;stroke-width:2;stroke-linecap:round;stroke-linejoin:round;}
+  .btn-ghost{
+    width:100%;height:44px;border:none;background:transparent;
+    color:var(--text);font-weight:700;font-size:14px;
+  }
+  .btn-outline{
+    width:100%;height:48px;border-radius:12px;border:1px solid var(--border);
+    background:#fff;color:var(--text);font-weight:700;font-size:14.5px;
+  }
+  .msg{font-size:13px;color:var(--text-sub);min-height:1.2em;margin:8px 0 0;line-height:1.5;}
+  .msg.is-error{color:var(--danger);}
 
-  .session-box{
-    display:flex;
-    align-items:center;
-    justify-content:space-between;
-    margin:8px 0 22px;
-    padding-bottom:16px;
-    border-bottom:1px solid var(--border-soft);
+  /* ---------- ホーム ---------- */
+  .clock-wrap{text-align:center;padding:14px 0 6px;}
+  .clock-date{font-size:14px;color:var(--text-sub);font-weight:700;}
+  .clock{font-size:60px;font-weight:800;letter-spacing:-.02em;line-height:1.1;font-variant-numeric:tabular-nums;}
+  .clock small{font-size:28px;font-weight:700;color:var(--text-sub);margin-left:4px;}
+  .sync-chip{
+    display:inline-flex;align-items:center;gap:6px;
+    margin-top:10px;padding:8px 14px;border-radius:10px;
+    background:var(--ok-soft);color:var(--ok);font-size:13.5px;font-weight:700;
   }
-  .session-name{
-    font-size:14px;
-    font-weight:500;
-    color:var(--text);
-  }
-  .logout-btn{
-    color:var(--text-faint);
-    background:none;
-    border:none;
-    font-family:inherit;
-    font-size:11.5px;
-    letter-spacing:.04em;
-    cursor:pointer;
-  }
-  .logout-btn:hover{color:var(--text-sub);}
+  .sync-chip.pending{background:var(--warn-soft);color:var(--warn);}
+  .sync-chip.sending{background:var(--surface-2);color:var(--text-sub);}
+  .sync-chip svg{width:16px;height:16px;stroke:currentColor;fill:none;stroke-width:2.2;stroke-linecap:round;stroke-linejoin:round;}
 
-  .grid{
-    display:grid;
-    grid-template-columns:1fr 1fr;
-    gap:12px;
-    margin-bottom:22px;
-  }
+  .grid{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin-top:14px;}
   .action-btn{
-    display:flex;
-    flex-direction:column;
-    align-items:center;
-    justify-content:center;
-    gap:10px;
-    padding:26px 12px;
-    border:1px solid var(--border-soft);
-    background:var(--surface);
-    color:var(--text);
-    font-family:inherit;
-    font-size:13.5px;
-    font-weight:500;
-    letter-spacing:.01em;
-    cursor:pointer;
-    text-align:center;
-    transition:background-color .15s ease, border-color .15s ease;
+    height:110px;border-radius:16px;border:1px solid var(--border);
+    background:var(--surface-2);color:var(--text);
+    display:flex;flex-direction:column;align-items:center;justify-content:center;gap:10px;
+    font-size:17px;font-weight:800;
   }
-  .action-btn:hover,
-  .action-btn:focus-visible{
-    background:var(--surface-2);
-    border-color:var(--border);
-    outline:none;
+  .action-btn svg{width:30px;height:30px;stroke:var(--primary);fill:none;stroke-width:2;stroke-linecap:round;stroke-linejoin:round;}
+  .action-btn.primary{background:var(--primary);color:#fff;border-color:var(--primary);}
+  .action-btn.primary svg{stroke:#fff;}
+  .action-btn:active{transform:scale(.985);}
+  .note{
+    display:flex;align-items:center;justify-content:center;gap:8px;
+    color:var(--text-sub);font-size:13px;margin:16px 0 6px;
   }
-  .action-btn:active{
-    background:var(--surface-2);
+  .note svg{width:16px;height:16px;stroke:var(--text-sub);fill:none;stroke-width:2;stroke-linecap:round;stroke-linejoin:round;}
+
+  .section-head{display:flex;align-items:center;justify-content:space-between;margin:18px 0 10px;}
+  .section-head h3{margin:0;font-size:16px;}
+  .link-btn{
+    border:none;background:none;color:var(--primary);font-weight:700;font-size:13.5px;
+    display:inline-flex;align-items:center;gap:4px;padding:4px 0;
   }
-  .action-btn svg{
-    width:22px;
-    height:22px;
-    stroke:var(--accent);
-    fill:none;
-    stroke-width:1.5;
+  .card{background:var(--surface);border:1px solid var(--border);border-radius:var(--radius);}
+  .empty{
+    background:var(--surface-2);border-radius:var(--radius);
+    padding:22px;text-align:center;color:var(--text-sub);font-size:14px;
   }
 
-  .extra-box{
-    border:1px solid var(--border);
-    padding:18px;
-    margin-bottom:22px;
+  /* 記録リスト */
+  .log-date{font-size:12.5px;font-weight:700;color:var(--text-faint);margin:14px 0 6px;}
+  .log-item{
+    background:var(--surface);border:1px solid var(--border);border-radius:12px;
+    padding:12px 14px;margin-bottom:8px;
+    display:grid;grid-template-columns:1fr auto;gap:2px 10px;
   }
-  .extra-head{
-    display:flex;
-    align-items:center;
-    justify-content:space-between;
-    margin-bottom:16px;
+  .log-item .label{font-weight:800;font-size:15px;}
+  .log-item .time{font-weight:800;font-size:15px;font-variant-numeric:tabular-nums;}
+  .log-item .sub{grid-column:1 / -1;color:var(--text-sub);font-size:13px;}
+  .log-item .warn{grid-column:1 / -1;color:var(--warn);font-size:12.5px;font-weight:700;}
+  .log-item.pending .label::after{
+    content:"送信待ち";margin-left:8px;font-size:11px;font-weight:700;
+    background:var(--warn-soft);color:var(--warn);padding:2px 8px;border-radius:999px;vertical-align:middle;
   }
-  .extra-title{
-    font-size:13px;
-    font-weight:500;
-    color:var(--text);
+  .month-nav{display:flex;align-items:center;justify-content:space-between;margin:6px 0 4px;}
+  .month-nav h3{margin:0;font-size:16px;}
+  .month-nav button{
+    width:40px;height:40px;border-radius:10px;border:1px solid var(--border);background:#fff;font-size:18px;
   }
-  .extra-cancel{
-    color:var(--text-faint);
-    background:none;
-    border:none;
-    font-family:inherit;
-    font-size:11.5px;
-    letter-spacing:.04em;
-    cursor:pointer;
-  }
-  .extra-box .field{
-    margin-bottom:16px;
-  }
-  .extra-box .field label{
-    display:block;
-    font-size:10.5px;
-    letter-spacing:.1em;
-    text-transform:uppercase;
-    color:var(--text-faint);
-    margin-bottom:8px;
-  }
-  .extra-box .field label .req{color:var(--danger);text-transform:none;letter-spacing:0;}
-  .rules-list{display:flex;flex-direction:column;gap:10px;}
-  .extra-box .field label.rule-item{
-    display:flex;align-items:center;gap:12px;
-    padding:12px 14px;margin:0;
-    border:1px solid var(--border);border-radius:10px;
-    background:rgba(255,255,255,.03);
-    font-size:14px;line-height:1.45;text-transform:none;letter-spacing:0;
-    color:var(--text);cursor:pointer;
-  }
-  .extra-box .field label.rule-item:has(input:checked){
-    border-color:var(--accent);background:rgba(199,161,95,.10);
-  }
-  .extra-box .field .rule-item input[type="checkbox"]{
-    -webkit-appearance:checkbox;appearance:checkbox;
-    width:24px;height:24px;min-width:24px;flex:0 0 24px;
-    margin:0;padding:0;border:none;border-radius:4px;
-    accent-color:var(--accent);background:transparent;
-  }
-  .route-row{display:flex;align-items:center;gap:8px;}
-  .route-row input{flex:1;min-width:0;}
-  .route-arrow{color:var(--text-faint);font-size:14px;flex-shrink:0;}
+  .month-nav button:disabled{opacity:.35;}
+
+  /* ---------- 入力画面 ---------- */
+  .subhead{display:grid;grid-template-columns:44px 1fr 44px;align-items:center;margin:4px 0 14px;}
+  .subhead h2{margin:0;text-align:center;font-size:18px;}
+  .back-btn{width:44px;height:44px;border:none;background:none;display:flex;align-items:center;justify-content:center;}
+  .back-btn svg{width:22px;height:22px;stroke:var(--text);fill:none;stroke-width:2.2;stroke-linecap:round;stroke-linejoin:round;}
+  .step{font-size:13px;color:var(--text-faint);text-align:right;font-weight:700;}
+  .row-2{display:grid;grid-template-columns:1fr 1fr;gap:12px;}
+  .route-row{display:grid;grid-template-columns:1fr 44px 1fr;gap:8px;align-items:end;}
   .route-swap{
-    flex-shrink:0;
-    width:40px;height:36px;
-    background:transparent;
-    border:1px solid var(--accent-dim);
-    color:var(--accent);
-    font-size:18px;line-height:1;
-    cursor:pointer;
-    touch-action:manipulation;
-    -webkit-tap-highlight-color:transparent;
+    width:44px;height:46px;border-radius:12px;border:none;
+    background:var(--primary-soft);color:var(--primary);font-size:18px;font-weight:700;
   }
-  .route-swap:active{background:var(--accent);color:#161310;}
-  .history-title{font-size:10.5px;color:var(--text-faint);margin-top:12px;margin-bottom:6px;}
+  .history-title{font-size:12px;color:var(--text-faint);font-weight:700;margin:10px 0 6px;}
   .history-chips{display:flex;flex-wrap:wrap;gap:6px;}
   .history-chip{
-    padding:6px 10px;
-    border:1px solid var(--border);
-    border-radius:999px;
-    background:transparent;
-    color:var(--text-sub);
-    font-family:inherit;
-    font-size:11.5px;
-    cursor:pointer;
-    text-align:left;
+    border:1px solid var(--border);background:#fff;border-radius:999px;
+    padding:6px 10px;font-size:12.5px;color:var(--text);
   }
-  .history-chip:active,.history-chip:hover{border-color:var(--accent-dim);color:var(--accent);}
-  .extra-box .field select,
-  .extra-box .field input{
-    width:100%;
-    padding:10px 2px;
-    border:none;
-    border-bottom:1px solid var(--border);
-    background:transparent;
-    color:var(--text);
-    font-family:inherit;
-    font-size:14px;
-    -webkit-appearance:none;
-    appearance:none;
-    border-radius:0;
+  .rules-list{display:flex;flex-direction:column;gap:8px;}
+  .field label.rule-item{
+    display:flex;align-items:center;gap:12px;margin:0;
+    padding:12px 14px;border:1px solid var(--border);border-radius:12px;background:#fff;
+    font-size:14px;line-height:1.45;font-weight:400;color:var(--text);
   }
-  .extra-box .field select:focus,
-  .extra-box .field input:focus{
-    outline:none;
-    border-bottom-color:var(--accent);
-  }
-  .extra-box .field input::placeholder{color:var(--text-faint);}
-  .extra-next{
-    width:100%;
-    padding:12px;
-    border:1px solid var(--accent-dim);
-    background:transparent;
-    color:var(--accent);
-    font-family:inherit;
-    font-size:13px;
-    font-weight:500;
-    letter-spacing:.03em;
-    cursor:pointer;
-    transition:background-color .15s ease, color .15s ease;
-  }
-  .extra-next:hover{
-    background:var(--accent);
-    color:#161310;
+  .field label.rule-item:has(input:checked){border-color:var(--primary);background:var(--primary-soft);}
+  .field .rule-item input[type="checkbox"]{
+    width:22px;height:22px;min-width:22px;flex:0 0 22px;margin:0;padding:0;
+    -webkit-appearance:checkbox;appearance:checkbox;accent-color:var(--primary);
   }
 
-  .status{
-    min-height:18px;
-    margin:0 0 20px;
-    font-size:12px;
-    color:var(--text-sub);
-    line-height:1.6;
+  /* ---------- 結果画面 ---------- */
+  .result{text-align:center;padding-top:18px;}
+  .result-icon{
+    width:76px;height:76px;border-radius:50%;margin:0 auto 14px;
+    background:var(--primary-soft);display:flex;align-items:center;justify-content:center;
   }
-  .status.is-error{color:var(--danger);}
+  .result-icon svg{width:34px;height:34px;stroke:var(--primary);fill:none;stroke-width:2;stroke-linecap:round;stroke-linejoin:round;}
+  .result h2{margin:0 0 8px;font-size:20px;}
+  .result p{margin:0;color:var(--text-sub);font-size:14px;line-height:1.7;}
+  .result-card{
+    text-align:left;background:var(--surface-2);border-radius:var(--radius);
+    padding:14px 16px;margin:18px 0 14px;
+  }
+  .result-card .r1{display:flex;align-items:center;justify-content:space-between;font-weight:800;font-size:16px;}
+  .result-card .r1 .chip{font-size:12px;padding:4px 10px;border-radius:999px;background:var(--warn-soft);color:var(--warn);}
+  .result-card .r1 .chip.ok{background:var(--ok-soft);color:var(--ok);}
+  .result-card .r1 .chip.err{background:var(--danger-soft);color:var(--danger);}
+  .result-card .r2{margin-top:6px;font-size:14px;}
+  .result-card .r3{margin-top:4px;font-size:12.5px;color:var(--text-sub);}
+  .result-note{font-size:13px;color:var(--text-sub);line-height:1.6;margin:0 0 14px;}
 
-  .today-log{margin-top:8px;}
-  .today-log-head{display:flex;align-items:center;justify-content:space-between;gap:8px;margin-bottom:10px;}
-  .today-log-head .today-log-title{margin-bottom:0;}
-  .month-nav{
-    width:40px;height:32px;
-    background:transparent;
-    border:1px solid var(--border);
-    color:var(--text-sub);
-    font-size:18px;line-height:1;
-    cursor:pointer;
-    touch-action:manipulation;
+  /* ---------- 送信状況 / 設定 ---------- */
+  .list-item{
+    display:flex;align-items:center;justify-content:space-between;gap:10px;
+    padding:14px 16px;border-bottom:1px solid var(--border-soft);
   }
-  .month-nav:disabled{opacity:.3;}
-  .today-log-title{
-    font-size:10.5px;
-    letter-spacing:.1em;
-    text-transform:uppercase;
-    color:var(--text-faint);
-    margin-bottom:10px;
-  }
-  .today-log-list{display:flex;flex-direction:column;gap:8px;}
-  .today-log-empty{font-size:12px;color:var(--text-faint);}
-  .today-log-item{
-    background:var(--surface);
-    border:1px solid var(--border-soft);
-    padding:12px 14px;
-    display:flex;
-    flex-wrap:wrap;
-    justify-content:space-between;
-    align-items:baseline;
-    gap:4px 10px;
-  }
-  .today-log-item .label{font-size:13px;color:var(--text);}
-  .today-log-item .time{font-size:13px;font-variant-numeric:tabular-nums;color:var(--accent);}
-  .today-log-item .sub{font-size:10.5px;color:var(--text-sub);margin-top:4px;flex-basis:100%;}
-  .today-log-item.pending .time{color:var(--text-faint);}
-  .today-log-date{
-    font-size:11px;
-    color:var(--text-sub);
-    margin:10px 0 2px;
-    padding-bottom:4px;
-    border-bottom:1px solid var(--border-soft);
-  }
-  .today-log-item .warn{font-size:10.5px;color:var(--danger);flex-basis:100%;}
-  .route-row select{flex:1;min-width:0;}
+  .list-item:last-child{border-bottom:none;}
+  .list-item .k{font-size:13px;color:var(--text-sub);}
+  .list-item .v{font-size:14.5px;font-weight:700;text-align:right;}
+  .page-title{margin:6px 0 12px;font-size:18px;}
 
-  /* camera modal */
+  /* ---------- タブバー ---------- */
+  .tabbar{
+    position:fixed;left:0;right:0;bottom:0;
+    background:var(--surface);border-top:1px solid var(--border);
+    padding-bottom:env(safe-area-inset-bottom);
+  }
+  .tabbar-inner{max-width:480px;margin:0 auto;display:grid;grid-template-columns:repeat(4,1fr);height:var(--tabbar-h);}
+  .tab{
+    border:none;background:none;color:var(--text-sub);
+    display:flex;flex-direction:column;align-items:center;justify-content:center;gap:4px;
+    font-size:11.5px;font-weight:700;position:relative;
+  }
+  .tab svg{width:22px;height:22px;stroke:currentColor;fill:none;stroke-width:2;stroke-linecap:round;stroke-linejoin:round;}
+  .tab.active{color:var(--primary);}
+  .tab .badge{
+    position:absolute;top:8px;left:calc(50% + 6px);
+    min-width:16px;height:16px;padding:0 4px;border-radius:999px;
+    background:var(--danger);color:#fff;font-size:10px;line-height:16px;
+  }
+
+  /* ---------- カメラ ---------- */
   #cameraModal{
-    position:fixed;inset:0;background:#000;display:none;
-    flex-direction:column;z-index:50;
+    position:fixed;inset:0;background:#000;display:none;flex-direction:column;z-index:50;
   }
   #cameraModal.open{display:flex;}
-  #cameraModal video{flex:1;min-height:0;width:100%;object-fit:cover;background:#000;}
-  #cameraModal canvas{display:none;}
+  #cameraModal video{flex:1;width:100%;object-fit:cover;background:#000;min-height:0;}
+  .cam-top{
+    position:absolute;top:0;left:0;right:0;
+    padding:calc(12px + env(safe-area-inset-top)) 16px 10px;
+    display:flex;justify-content:space-between;align-items:center;
+    color:#fff;font-weight:700;font-size:14px;
+    background:linear-gradient(rgba(0,0,0,.55),rgba(0,0,0,0));
+  }
+  .cam-hint{flex-shrink:0;color:#e6efec;font-size:13px;text-align:center;padding:12px 20px 0;background:#000;margin:0;}
   .cam-bar{
-    flex-shrink:0;
-    /* iPhone のホームバー・Safari のツールバーと重ならないよう下に余白を取る */
-    padding:16px 20px calc(28px + env(safe-area-inset-bottom, 0px));
-    display:flex;
-    justify-content:center;
-    align-items:center;
-    gap:36px;
-    background:#000;
-    position:relative;
-    z-index:2;
+    flex-shrink:0;display:grid;grid-template-columns:1fr auto 1fr;align-items:center;
+    padding:16px 24px calc(28px + env(safe-area-inset-bottom));background:#000;
   }
+  .cam-cancel{border:none;background:none;color:#fff;font-size:15px;font-weight:700;justify-self:start;}
   .cam-shot{
-    width:84px;height:84px;border-radius:50%;
-    background:transparent;
-    border:2px solid var(--accent);
-    position:relative;
-    cursor:pointer;
+    width:84px;height:84px;border-radius:50%;border:5px solid #fff;background:var(--primary);
     touch-action:manipulation;
-    -webkit-tap-highlight-color:transparent;
-    padding:0;
   }
-  .cam-shot::after{
-    content:"";
-    position:absolute;
-    inset:8px;
-    border-radius:50%;
-    background:var(--accent);
-    transition:transform .08s ease;
-  }
-  .cam-shot:active::after,.cam-shot.pressed::after{transform:scale(.85);}
+  .cam-shot.pressed{transform:scale(.94);}
   .cam-shot:disabled{opacity:.5;}
-  .cam-bar .cam-cancel{padding:12px 16px;touch-action:manipulation;}
-  .cam-cancel{
-    color:var(--text-sub);
-    background:none;
-    border:none;
-    font-family:inherit;
-    font-size:13px;
-    letter-spacing:.04em;
-    cursor:pointer;
-  }
-  .cam-hint{
-    flex-shrink:0;
-    color:var(--text-sub);
-    font-size:11.5px;
-    letter-spacing:.02em;
-    text-align:center;
-    padding:12px 20px 0;
-  }
-
-  footer{
-    color:var(--text-faint);
-    font-size:10.5px;
-    letter-spacing:.03em;
-    padding-top:24px;
-    line-height:1.7;
-  }
-  button{font-family:inherit;}
+  #canvas{display:none;}
 </style>
 </head>
 <body>
 
 <div class="app">
-  <header>
-    <h1>勤怠確認</h1>
-  </header>
+  <div class="topbar">
+    <div class="brand">
+      <span class="brand-logo"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg></span>
+      <span>勤怠確認</span>
+    </div>
+    <div class="me" id="meBox" hidden>
+      <span id="sessionName"></span>
+      <span class="avatar" id="avatar"></span>
+    </div>
+  </div>
 
-  <div class="login-box" id="loginBox">
-    <div class="name-box">
+  <!-- ログイン -->
+  <div class="login-card" id="loginBox">
+    <h2>ログイン</h2>
+    <p>管理者から配布されたIDとパスワードを入力してください</p>
+    <div class="field">
       <label for="loginId">ID</label>
       <input type="text" id="loginId" placeholder="staff0001" autocomplete="username">
     </div>
-    <div class="name-box">
+    <div class="field">
       <label for="loginPassword">パスワード</label>
       <input type="password" id="loginPassword" placeholder="••••••••" autocomplete="current-password">
     </div>
-    <button type="button" class="login-btn" id="loginBtn">ログイン</button>
-    <div class="status" id="loginError"></div>
+    <button type="button" class="btn" id="loginBtn">ログイン</button>
+    <div class="msg" id="loginError"></div>
   </div>
 
   <div id="appBody" hidden>
 
-  <div class="session-box">
-    <span class="session-name" id="sessionName"></span>
-    <button type="button" class="logout-btn" id="logoutBtn">ログアウト</button>
-  </div>
+    <!-- ホーム(打刻) -->
+    <section id="screenHome" class="screen">
+      <div class="clock-wrap">
+        <div class="clock-date" id="clockDate"></div>
+        <div class="clock"><span id="clockHm">--:--</span><small id="clockS">--</small></div>
+        <div class="sync-chip" id="syncChip"><svg viewBox="0 0 24 24"><path d="M3 12l5 5L21 6"/></svg><span id="syncChipText">すべて送信済み</span></div>
+      </div>
 
-  <div class="grid">
-    <button class="action-btn" data-type="wakeup" data-label="起床確認">
-      <svg viewBox="0 0 24 24" stroke-linecap="round" stroke-linejoin="round"><path d="M4 18h16M6 18a6 6 0 0 1 12 0M12 4v3M5 9l2 2M19 9l-2 2"/></svg>
-      <span>起床確認</span>
-    </button>
-    <button class="action-btn" data-type="checkin" data-label="出勤確認">
-      <svg viewBox="0 0 24 24" stroke-linecap="round" stroke-linejoin="round"><path d="M5 21V6l7-3 7 3v15M5 21h14M10 21v-6h4v6M12 9h.01"/></svg>
-      <span>出勤確認</span>
-    </button>
-    <button class="action-btn" data-type="move" data-label="移動確認">
-      <svg viewBox="0 0 24 24" stroke-linecap="round" stroke-linejoin="round"><path d="M12 21s7-6.4 7-11.5A7 7 0 0 0 5 9.5C5 14.6 12 21 12 21z"/><circle cx="12" cy="9.5" r="2.2"/></svg>
-      <span>移動確認</span>
-    </button>
-    <button class="action-btn" data-type="checkout" data-label="退勤確認">
-      <svg viewBox="0 0 24 24" stroke-linecap="round" stroke-linejoin="round"><path d="M6 3v18M6 4h11l-2.5 3.5L17 11H6"/></svg>
-      <span>退勤確認</span>
-    </button>
-  </div>
+      <div class="grid">
+        <button class="action-btn primary" data-type="wakeup" data-label="起床確認">
+          <svg viewBox="0 0 24 24"><path d="M4 18h16M6 18a6 6 0 0 1 12 0M12 4v3M5 9l2 2M19 9l-2 2"/></svg>
+          <span>起床</span>
+        </button>
+        <button class="action-btn" data-type="checkin" data-label="出勤確認">
+          <svg viewBox="0 0 24 24"><path d="M14 4h5a1 1 0 0 1 1 1v14a1 1 0 0 1-1 1h-5M4 12h11M11 8l4 4-4 4"/></svg>
+          <span>出勤</span>
+        </button>
+        <button class="action-btn" data-type="move" data-label="移動確認">
+          <svg viewBox="0 0 24 24"><circle cx="6" cy="7" r="2.5"/><circle cx="18" cy="17" r="2.5"/><path d="M8.5 7H14a3 3 0 0 1 0 6h-4a3 3 0 0 0 0 6h5.5"/></svg>
+          <span>移動</span>
+        </button>
+        <button class="action-btn" data-type="checkout" data-label="退勤確認">
+          <svg viewBox="0 0 24 24"><path d="M10 4H5a1 1 0 0 0-1 1v14a1 1 0 0 0 1 1h5M9 12h11M16 8l4 4-4 4"/></svg>
+          <span>退勤</span>
+        </button>
+      </div>
 
-  <div class="extra-box" id="extraBox" hidden>
-    <div class="extra-head">
-      <span class="extra-title" id="extraTitle">出勤確認</span>
-      <button type="button" class="extra-cancel" id="extraCancel">キャンセル</button>
-    </div>
-    <div class="field" id="timeField" hidden>
-      <label>打刻時刻 <span class="req">*</span></label>
-      <div class="route-row">
-        <select id="timeHour"></select>
-        <span class="route-arrow">:</span>
-        <select id="timeMinute">
-          <option value="0">00</option>
-          <option value="15">15</option>
-          <option value="30">30</option>
-          <option value="45">45</option>
+      <div class="note">
+        <svg viewBox="0 0 24 24"><path d="M12 21s7-6.4 7-11.5A7 7 0 0 0 5 9.5C5 14.6 12 21 12 21z"/><circle cx="12" cy="9.5" r="2.2"/></svg>
+        <svg viewBox="0 0 24 24"><path d="M4 8h3l2-3h6l2 3h3v11H4z"/><circle cx="12" cy="13" r="3.5"/></svg>
+        <span>位置情報と本人写真が必要です</span>
+      </div>
+
+      <div class="section-head">
+        <h3>今日の記録</h3>
+        <button type="button" class="link-btn" id="goRecords">月別に見る <span>›</span></button>
+      </div>
+      <div id="todayList"></div>
+      <div class="msg" id="status"></div>
+    </section>
+
+    <!-- 入力(1/2) -->
+    <section id="screenInput" class="screen" hidden>
+      <div class="subhead">
+        <button type="button" class="back-btn" id="extraCancel" aria-label="戻る"><svg viewBox="0 0 24 24"><path d="M19 12H5M11 18l-6-6 6-6"/></svg></button>
+        <h2 id="extraTitle">出勤の入力</h2>
+        <div class="step">1 / 2</div>
+      </div>
+
+      <div class="row-2" id="timeField">
+        <div class="field">
+          <label for="recordDate">対象日</label>
+          <input type="date" id="recordDate">
+        </div>
+        <div class="field">
+          <label for="timeSelect" id="timeLabel">出勤時刻(15分)</label>
+          <select id="timeSelect"></select>
+        </div>
+      </div>
+
+      <div class="field">
+        <label for="transportMethod">移動手段</label>
+        <select id="transportMethod">
+          <option value="">選択してください</option>
+          <option value="徒歩">徒歩</option>
+          <option value="自転車">自転車</option>
+          <option value="バイク">バイク</option>
+          <option value="車">車</option>
+          <option value="電車・バス">電車・バス</option>
+          <option value="タクシー">タクシー</option>
+          <option value="その他">その他</option>
         </select>
       </div>
-    </div>
-    <div class="field">
-      <label for="transportMethod">移動手段 <span class="req">*</span></label>
-      <select id="transportMethod">
-        <option value="">選択してください</option>
-        <option value="徒歩">徒歩</option>
-        <option value="自転車">自転車</option>
-        <option value="バイク">バイク</option>
-        <option value="車">車</option>
-        <option value="電車・バス">電車・バス</option>
-        <option value="タクシー">タクシー</option>
-        <option value="その他">その他</option>
-      </select>
-    </div>
-    <div class="field">
-      <label>経路 <span class="req">*</span></label>
+
       <div class="route-row">
-        <input type="text" id="routeFrom" placeholder="最寄駅(出発)" list="stationList">
-        <button type="button" class="route-swap" id="routeSwap" aria-label="出発と到着を入れ替え" title="出発と到着を入れ替え">⇄</button>
-        <input type="text" id="routeTo" placeholder="到着駅" list="stationList">
+        <div class="field">
+          <label for="routeFrom">出発</label>
+          <input type="text" id="routeFrom" placeholder="最寄駅" list="stationList">
+        </div>
+        <div class="field">
+          <button type="button" class="route-swap" id="routeSwap" aria-label="出発と到着を入れ替え">⇄</button>
+        </div>
+        <div class="field">
+          <label for="routeTo">到着</label>
+          <input type="text" id="routeTo" placeholder="到着駅" list="stationList">
+        </div>
       </div>
       <datalist id="stationList"></datalist>
       <div class="history-title" id="historyTitle" hidden>過去の入力から選ぶ</div>
       <div class="history-chips" id="historyChips"></div>
-    </div>
-    <div class="field">
-      <label for="amountInput">金額(円) <span class="req">*</span></label>
-      <input type="number" id="amountInput" inputmode="numeric" min="0" placeholder="例: 500">
-    </div>
-    <div class="field" id="rulesField" hidden>
-      <label>入店前のルール確認 <span class="req">*</span>(すべてにチェック)</label>
-      <div class="rules-list" id="rulesList">
-        <label class="rule-item"><input type="checkbox" class="rule-check" value="ヤマダ販路での喫煙は敷地外かつ稼働前後である"><span>ヤマダ販路での喫煙は敷地外かつ稼働前後である</span></label>
-        <label class="rule-item"><input type="checkbox" class="rule-check" value="イオンモールの駐車場を使うことはNG"><span>イオンモールの駐車場を使うことはNG</span></label>
-        <label class="rule-item"><input type="checkbox" class="rule-check" value="イオンモールのトイレや喫煙は使用できない"><span>イオンモールのトイレや喫煙は使用できない</span></label>
+
+      <div class="field" style="margin-top:14px">
+        <label for="amountInput">交通費(円)</label>
+        <input type="number" id="amountInput" inputmode="numeric" min="0" placeholder="例: 500">
       </div>
-    </div>
-    <div class="status" id="extraStatus"></div>
-    <button type="button" class="extra-next" id="extraNext">位置情報・撮影へ進む</button>
+
+      <div class="field" id="rulesField" hidden>
+        <label>入店前のルール確認 <span class="req">*</span>(すべてにチェック)</label>
+        <div class="rules-list" id="rulesList">
+          <label class="rule-item"><input type="checkbox" class="rule-check" value="ヤマダ販路での喫煙は敷地外かつ稼働前後である"><span>ヤマダ販路での喫煙は敷地外かつ稼働前後である</span></label>
+          <label class="rule-item"><input type="checkbox" class="rule-check" value="イオンモールの駐車場を使うことはNG"><span>イオンモールの駐車場を使うことはNG</span></label>
+          <label class="rule-item"><input type="checkbox" class="rule-check" value="イオンモールのトイレや喫煙は使用できない"><span>イオンモールのトイレや喫煙は使用できない</span></label>
+        </div>
+      </div>
+
+      <div class="msg is-error" id="extraStatus"></div>
+      <button type="button" class="btn" id="extraNext" style="margin-top:8px">
+        <svg viewBox="0 0 24 24"><path d="M4 8h3l2-3h6l2 3h3v11H4z"/><circle cx="12" cy="13" r="3.5"/></svg>
+        位置情報の取得と撮影へ
+      </button>
+    </section>
+
+    <!-- 結果 -->
+    <section id="screenResult" class="screen result" hidden>
+      <div class="result-icon" id="resultIcon"></div>
+      <h2 id="resultTitle"></h2>
+      <p id="resultText"></p>
+      <div class="result-card">
+        <div class="r1"><span id="resultHead"></span><span class="chip" id="resultChip"></span></div>
+        <div class="r2" id="resultSub"></div>
+        <div class="r3" id="resultSaved"></div>
+      </div>
+      <p class="result-note" id="resultNote"></p>
+      <button type="button" class="btn" id="resultResend" hidden>
+        <svg viewBox="0 0 24 24"><path d="M20 12a8 8 0 1 1-2.3-5.6M20 4v5h-5"/></svg>
+        今すぐ再送
+      </button>
+      <button type="button" class="btn-ghost" id="resultHome" style="margin-top:8px">ホームに戻る</button>
+    </section>
+
+    <!-- 記録 -->
+    <section id="screenRecords" class="screen" hidden>
+      <div class="month-nav">
+        <button type="button" id="monthPrev" aria-label="前の月">‹</button>
+        <h3 id="todayLogTitle">今月の記録</h3>
+        <button type="button" id="monthNext" aria-label="次の月">›</button>
+      </div>
+      <div id="todayLogList"></div>
+    </section>
+
+    <!-- 送信状況 -->
+    <section id="screenSync" class="screen" hidden>
+      <h2 class="page-title">送信状況</h2>
+      <div id="syncList"></div>
+      <p class="result-note" id="syncNote" style="margin-top:12px"></p>
+      <button type="button" class="btn" id="syncResend" hidden>
+        <svg viewBox="0 0 24 24"><path d="M20 12a8 8 0 1 1-2.3-5.6M20 4v5h-5"/></svg>
+        今すぐ再送
+      </button>
+    </section>
+
+    <!-- 設定 -->
+    <section id="screenSettings" class="screen" hidden>
+      <h2 class="page-title">設定</h2>
+      <div class="card">
+        <div class="list-item"><span class="k">氏名</span><span class="v" id="setName"></span></div>
+        <div class="list-item"><span class="k">ID</span><span class="v" id="setId"></span></div>
+        <div class="list-item"><span class="k">最寄駅</span><span class="v" id="setStation"></span></div>
+        <div class="list-item"><span class="k">アプリ版</span><span class="v" id="setVersion"></span></div>
+      </div>
+      <p class="result-note" style="margin-top:14px">ログインから24時間で自動的にログアウトします。位置情報とカメラの許可は端末の設定から変更できます。</p>
+      <button type="button" class="btn-outline" id="logoutBtn">ログアウト</button>
+    </section>
+
   </div>
-
-  <div class="status" id="status"></div>
-
-  <div class="today-log">
-    <div class="today-log-head">
-      <button type="button" class="month-nav" id="monthPrev" aria-label="前の月">‹</button>
-      <div class="today-log-title" id="todayLogTitle">今月の記録</div>
-      <button type="button" class="month-nav" id="monthNext" aria-label="次の月">›</button>
-    </div>
-    <div class="today-log-list" id="todayLogList"></div>
-  </div>
-
-  </div>
-
-  <footer>
-    位置情報とカメラを許可できない場合、記録は行われません。
-  </footer>
 </div>
 
+<nav class="tabbar" id="tabbar" hidden>
+  <div class="tabbar-inner">
+    <button type="button" class="tab active" data-screen="screenHome">
+      <svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg><span>打刻</span>
+    </button>
+    <button type="button" class="tab" data-screen="screenRecords">
+      <svg viewBox="0 0 24 24"><rect x="3" y="5" width="18" height="16" rx="2"/><path d="M3 10h18M8 3v4M16 3v4"/></svg><span>記録</span>
+    </button>
+    <button type="button" class="tab" data-screen="screenSync">
+      <svg viewBox="0 0 24 24"><path d="M7 18a4 4 0 0 1-.5-8 6 6 0 0 1 11.5 1.5A3.5 3.5 0 0 1 17.5 18z"/></svg><span>送信状況</span>
+      <span class="badge" id="syncBadge" hidden></span>
+    </button>
+    <button type="button" class="tab" data-screen="screenSettings">
+      <svg viewBox="0 0 24 24"><circle cx="12" cy="8" r="4"/><path d="M4 21a8 8 0 0 1 16 0"/></svg><span>設定</span>
+    </button>
+  </div>
+</nav>
+
 <div id="cameraModal">
+  <div class="cam-top"><span id="camTitle">撮影</span><span>2 / 2</span></div>
   <video id="video" autoplay playsinline muted></video>
   <p class="cam-hint" id="camHint">本人確認のため顔が写るように撮影してください。丸いボタンを押すと撮影します</p>
   <div class="cam-bar">
     <button class="cam-cancel" id="camCancel">キャンセル</button>
     <button class="cam-shot" id="camShot" aria-label="撮影"></button>
+    <span></span>
   </div>
   <canvas id="canvas"></canvas>
 </div>
