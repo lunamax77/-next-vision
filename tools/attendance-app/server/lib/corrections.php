@@ -153,7 +153,16 @@ function correction_apply_update(PDO $pdo, array $config, array $record, array $
         if ($client) {
             $note = '訂正済(' . (new DateTime('now', new DateTimeZone('Asia/Tokyo')))->format('Y-m-d') . ')';
             $row = correction_sheet_row($updated, $config, $note);
-            $ok = $client->updateRowByKey($before['time_jst'], $record['staff_name'], $before['label'], $row);
+            // 元の位置情報・写真・確認欄などは再生成しない。Sheets API は null のセルを保持する。
+            // 日時、種別、移動手段、経路、金額の差分と M 列の訂正履歴だけを更新する。
+            $changes = array_fill(0, count($row), null);
+            foreach ([0 => 'recorded_at', 2 => 'label', 3 => 'transport_method', 4 => 'route', 5 => 'amount'] as $i => $field) {
+                if ($record[$field] !== $updated[$field]) {
+                    $changes[$i] = $row[$i] ?? '';
+                }
+            }
+            $changes[12] = $note;
+            $ok = $client->updateRowByKey($before['time_jst'], $record['staff_name'], $before['label'], $changes);
             if ($ok) {
                 $sheet = 'updated';
             } else {

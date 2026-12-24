@@ -139,7 +139,7 @@ class GoogleSheetsClient
 
     /**
      * 既存行を探して値を書き換える(訂正用)。A列=日時, B列=氏名, C列=種別 で一致する最後の行を対象にする。
-     * 見つからなければ false。
+     * 値が null の列は更新せず、空文字はセルをクリアする。見つからなければ false。
      */
     public function updateRowByKey(string $timeJst, string $name, string $label, array $values): bool
     {
@@ -148,8 +148,6 @@ class GoogleSheetsClient
             if ($row === null) {
                 return false;
             }
-            // Sheets API は null を読み飛ばすため、訂正で空欄に戻すには空文字が必要。
-            $values = array_map(static fn($value) => $value ?? '', $values);
             $n = count($values);
             $col = '';
             $k = $n;
