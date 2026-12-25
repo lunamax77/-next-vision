@@ -1,9 +1,11 @@
 <?php
 declare(strict_types=1);
 
+header('Cache-Control: no-store');
 header('Content-Type: application/json; charset=utf-8');
 
 require __DIR__ . '/../lib/db.php';
+require_once __DIR__ . '/../lib/staff_session.php';
 require __DIR__ . '/../lib/audit.php';
 require __DIR__ . '/../lib/GoogleSheetsClient.php';
 require __DIR__ . '/../lib/geocode.php';
@@ -73,6 +75,7 @@ if (in_array($type, $typesRequiringTrip, true) && ($transportMethod === null || 
 
 try {
     $pdo = attendance_db($config);
+    staff_require_session($pdo, $loginId);
     $stmt = $pdo->prepare(
         'SELECT display_name, is_active, group_name, area, nearest_station, nearest_station_lat, nearest_station_lng
          FROM staff_accounts WHERE login_id = :login_id'
@@ -165,6 +168,7 @@ try {
         $pdo->rollBack();
         respond(401, ['ok'=>false, 'error'=>'再ログインしてください']);
     }
+    staff_require_session($pdo, $loginId);
     if ($prior = $existing()) {
         $pdo->rollBack();
         $duplicate($prior);

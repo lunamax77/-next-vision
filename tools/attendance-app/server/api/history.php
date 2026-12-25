@@ -1,9 +1,11 @@
 <?php
 declare(strict_types=1);
 
+header('Cache-Control: no-store');
 header('Content-Type: application/json; charset=utf-8');
 
 require __DIR__ . '/../lib/db.php';
+require_once __DIR__ . '/../lib/staff_session.php';
 require __DIR__ . '/../lib/audit.php';
 
 function respond(int $status, array $body): void
@@ -32,6 +34,7 @@ if ($loginId === '') {
 
 try {
     $pdo = attendance_db($config);
+    staff_require_session($pdo, $loginId);
     $stmt = $pdo->prepare(
         'SELECT route, transport_method, amount, MAX(recorded_at) AS last_used
          FROM attendance_records

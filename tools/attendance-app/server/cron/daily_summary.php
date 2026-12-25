@@ -4,8 +4,8 @@
  *
  * CoreServer の CRON ジョブから毎日 11:00 に実行する想定:
  *   php /virtual/dcreation/public_html/attendance/server/cron/daily_summary.php
- * またはブラウザ/wget から:
- *   https://<domain>/attendance/server/cron/daily_summary.php?token=<app_token>
+ * HTTPで手動実行する場合は X-Deploy-Token ヘッダーが必須:
+ *   https://<domain>/attendance/server/cron/daily_summary.php
  *   (?preview=1 を付けると送信せず本文を表示)
  */
 declare(strict_types=1);
@@ -25,8 +25,8 @@ $config = require $configPath;
 $isCli = PHP_SAPI === 'cli';
 if (!$isCli) {
     header('Content-Type: text/plain; charset=utf-8');
-    $token = (string)($_GET['token'] ?? '');
-    if (!hash_equals($config['app_token'], $token)) {
+    $token = (string)($_SERVER['HTTP_X_DEPLOY_TOKEN'] ?? '');
+    if (empty($config['deploy_token']) || !hash_equals($config['deploy_token'], $token)) {
         http_response_code(401);
         echo "invalid token\n";
         exit;

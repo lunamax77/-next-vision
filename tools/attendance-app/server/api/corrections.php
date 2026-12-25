@@ -4,9 +4,11 @@
  */
 declare(strict_types=1);
 
+header('Cache-Control: no-store');
 header('Content-Type: application/json; charset=utf-8');
 
 require __DIR__ . '/../lib/db.php';
+require_once __DIR__ . '/../lib/staff_session.php';
 require __DIR__ . '/../lib/audit.php';
 require __DIR__ . '/../lib/mailer.php';
 require __DIR__ . '/../lib/corrections.php';
@@ -38,6 +40,7 @@ try {
 
 if ($_SERVER['REQUEST_METHOD'] === 'GET') {
     $loginId = trim((string)($_GET['login_id'] ?? ''));
+    staff_require_session($pdo, $loginId);
     if ($loginId === '') {
         respond(400, ['ok' => false, 'error' => 'missing login_id']);
     }
@@ -63,6 +66,7 @@ if (!is_array($input)) {
     respond(400, ['ok' => false, 'error' => 'invalid json']);
 }
 $loginId = trim((string)($input['login_id'] ?? ''));
+staff_require_session($pdo, $loginId);
 $recordId = (int)($input['record_id'] ?? 0);
 $requestType = (string)($input['request_type'] ?? 'update');
 $reason = mb_substr(trim((string)($input['reason'] ?? '')), 0, 500);

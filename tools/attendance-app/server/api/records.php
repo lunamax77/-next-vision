@@ -1,9 +1,11 @@
 <?php
 declare(strict_types=1);
 
+header('Cache-Control: no-store');
 header('Content-Type: application/json; charset=utf-8');
 
 require __DIR__ . '/../lib/db.php';
+require_once __DIR__ . '/../lib/staff_session.php';
 require __DIR__ . '/../lib/audit.php';
 
 function respond(int $status, array $body): void
@@ -49,6 +51,7 @@ $toUtc = (clone $monthEnd)->setTimezone($utc)->format('Y-m-d H:i:s');
 
 try {
     $pdo = attendance_db($config);
+    staff_require_session($pdo, $loginId);
     $stmt = $pdo->prepare(
         'SELECT id, type, label, transport_method, route, amount, recorded_at, location_mismatch, corrected_at
          FROM attendance_records

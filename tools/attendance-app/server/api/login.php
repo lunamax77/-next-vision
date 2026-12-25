@@ -31,6 +31,12 @@ if (!hash_equals($config['app_token'], $token)) {
     respond(401, ['ok' => false, 'error' => 'invalid app token']);
 }
 
+// 旧JSはログイン成功時に必ずパスワードを平文保存する。新規保存を防ぐため更新を促す。
+// これは画面の互換性確認のみ。認証そのものにはパスワードとサーバーセッションを使う。
+if (($_SERVER['HTTP_X_ATTENDANCE_CLIENT'] ?? '') !== '2') {
+    respond(409, ['ok'=>false, 'error'=>'画面を再読み込みしてください。ホーム画面のアプリは一度閉じて開き直してください。未送信の打刻は同じIDで再送できます。']);
+}
+
 $raw = file_get_contents('php://input');
 $input = json_decode($raw, true);
 if (!is_array($input)) {
