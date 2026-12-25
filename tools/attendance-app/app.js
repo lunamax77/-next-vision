@@ -1,5 +1,5 @@
 (() => {
-const APP_VERSION = "2.2.0";
+const APP_VERSION = "2.2.1";
 
 // 旧HTMLが版なしの app.js を読み込んだ場合、新画面の要素に触れる前に更新する。
 // 旧Service Workerも初めてのクエリはネットワークから取得する。
@@ -232,11 +232,17 @@ function showScreen(id) {
   document.querySelectorAll(".screen").forEach((s) => { s.hidden = s.id !== id; });
   document.querySelectorAll(".tab").forEach((t) => t.classList.toggle("active", t.dataset.screen === id));
   window.scrollTo(0, 0);
+  // 過去月の閲覧後もホームのボタンは当月の打刻だけを参照する。
+  if (id === "screenHome" && monthOffset !== 0) {
+    monthOffset = 0;
+    renderTodayList();
+    loadMonthRecords();
+  }
   if (id === "screenRecords") { renderTodayLog(); loadMonthRecords(); }
   if (id === "screenSync") renderSyncScreen();
 }
 document.querySelectorAll(".tab").forEach((t) => t.addEventListener("click", () => showScreen(t.dataset.screen)));
-$("goRecords").addEventListener("click", () => { monthOffset = 0; monthRecords = []; showScreen("screenRecords"); });
+$("goRecords").addEventListener("click", () => { monthOffset = 0; showScreen("screenRecords"); });
 
 // ---- 時計 ----
 function tickClock() {
@@ -286,7 +292,8 @@ function checkSessionExpiry() {
 
 function applySession(s) {
   if (!s || s.login_id !== session?.login_id) {
-    monthRecords = [];
+    currentMonthRecords = [];
+    pastMonthRecords = [];
     monthOffset = 0;
     corrTarget = null;
     renderHistory([]);
@@ -511,7 +518,9 @@ $("resultResend").addEventListener("click", () => resendPendingEntries(true));
 $("resultHome").addEventListener("click", () => { resultEntryKey = null; showScreen("screenHome"); });
 
 // ---- 今日の記録(ホーム)と月別の記録 ----
-let monthRecords = [];
+let recordsRequest = 0;
+let currentMonthRecords = [];
+let pastMonthRecords = [];
 let monthOffset = 0; // 表示中の月(0 = 今月、1 = 先月 …)。最大12か月前まで
 
 function viewedMonth() {
@@ -533,7 +542,7 @@ function mergedItems(forCurrentMonth) {
       pending: true,
       location_mismatch: false,
     }));
-  const synced = monthRecords.map((r) => ({
+  const synced = (forCurrentMonth ? currentMonthRecords : pastMonthRecords).map((r) => ({
     id: r.id,
     type: r.type,
     label: r.label,
@@ -557,14 +566,14 @@ function correctionChip(e) {
   return "";
 }
 
-function itemHtml(e, withActions = false) {
+function itemHtml(e, offset) {
   const subParts = [];
   if (e.transport_method) subParts.push(e.transport_method);
   if (e.route) subParts.push(e.route);
   if (e.amount !== null && e.amount !== undefined) subParts.push(`¥${Number(e.amount).toLocaleString("ja-JP")}`);
-  const canRequest = withActions && !e.pending && e.id && monthOffset <= 1 && !(e.correction && e.correction.status === "pending");
-  const chip = withActions ? correctionChip(e) : "";
-  const rejectNote = withActions && e.correction && e.correction.status === "rejected" && e.correction.reject_reason
+  const canRequest = !e.pending && e.id && offset <= 1 && !(e.correction && e.correction.status === "pending");
+  const chip = correctionChip(e);
+  const rejectNote = e.correction && e.correction.status === "rejected" && e.correction.reject_reason
     ? `<span class="reject">差し戻し理由: ${escapeHtml(e.correction.reject_reason)}</span>` : "";
   const corrRow = (chip || canRequest || rejectNote)
     ? `<span class="corr">${chip || "<span></span>"}${canRequest ? `<button type="button" class="link-btn corr-btn" data-id="${e.id}">訂正を申請 ›</button>` : ""}</span>${rejectNote}`
@@ -586,10 +595,10 @@ function escapeHtml(v) {
 function renderTodayList() {
   if (!session) return;
   const today = new Date().toDateString();
-  const items = (monthOffset === 0 ? mergedItems(true) : []).filter((e) => e.date.toDateString() === today);
+  const items = mergedItems(true).filter((e) => e.date.toDateString() === today);
   todayList.innerHTML = items.length === 0
     ? `<div class="empty">まだ記録がありません</div>`
-    : items.map(itemHtml).join("");
+    : items.map(e => itemHtml(e, 0)).join("");
 }
 
 function renderTodayLog() {
@@ -609,18 +618,25 @@ function renderTodayLog() {
     const dayKey = e.date.toDateString();
     const heading = dayKey !== lastDay ? `<div class="log-date">${formatDateHeading(e.date)}</div>` : "";
     lastDay = dayKey;
-    return heading + itemHtml(e, true);
+    return heading + itemHtml(e, monthOffset);
   }).join("");
 }
 
 // ---- 訂正申請 ----
 let corrTarget = null;
-todayLogList.addEventListener("click", (e) => {
+let corrOrigin = "screenRecords";
+function handleCorrectionClick(e) {
+  if (!session) return;
   const btn = e.target.closest(".corr-btn");
   if (!btn) return;
-  const item = mergedItems(monthOffset === 0).find((x) => String(x.id) === btn.dataset.id);
-  if (item) openCorrection(item);
-});
+  const home = e.currentTarget === todayList;
+  const item = mergedItems(home || monthOffset === 0).find(x => x.id && String(x.id) === btn.dataset.id);
+  if (!item || item.correction?.status === "pending") return;
+  corrOrigin = home ? "screenHome" : "screenRecords";
+  openCorrection(item);
+}
+todayList.addEventListener("click", handleCorrectionClick);
+todayLogList.addEventListener("click", handleCorrectionClick);
 
 function toLocalInput(d) {
   const p = (n) => String(n).padStart(2, "0");
@@ -649,7 +665,7 @@ function openCorrection(item) {
 document.querySelectorAll('input[name="corrKind"]').forEach((r) => r.addEventListener("change", () => {
   $("corrFields").hidden = r.value === "delete" && r.checked;
 }));
-$("corrBack").addEventListener("click", () => showScreen("screenRecords"));
+$("corrBack").addEventListener("click", () => showScreen(corrOrigin));
 $("corrSwap").addEventListener("click", () => { const a = $("corrFrom").value; $("corrFrom").value = $("corrTo").value; $("corrTo").value = a; });
 $("corrAmount").addEventListener("input", () => {
   const v = toHalfWidthDigits($("corrAmount").value).replace(/[^0-9]/g, "");
@@ -658,6 +674,7 @@ $("corrAmount").addEventListener("input", () => {
 
 $("corrSubmit").addEventListener("click", async () => {
   if (!corrTarget || !session) return;
+  const submitted = corrTarget;
   const kind = document.querySelector('input[name="corrKind"]:checked').value;
   const reason = $("corrReason").value.trim();
   const st = $("corrStatus");
@@ -687,9 +704,20 @@ $("corrSubmit").addEventListener("click", async () => {
     });
     const data = res.data;
     if (!res.ok || !data.ok) throw new Error(data.error || "HTTP " + res.status);
-    showScreen("screenRecords");
+    // 再取得までの間も、送信済みの打刻に再申請ボタンを出さない。
+    const target = currentMonthRecords.find(r => r.id === body.record_id)
+      || pastMonthRecords.find(r => r.id === body.record_id);
+    if (target) target.correction = { type: kind, status: "pending" };
+    renderTodayList();
+    // 送信中に別の画面や打刻へ移動した場合は、現在の操作を中断しない。
+    if (currentScreen !== "screenCorrection" || corrTarget !== submitted) {
+      if (currentScreen === "screenRecords") renderTodayLog();
+      loadMonthRecords();
+      return;
+    }
+    showScreen(corrOrigin);
     setStatus("");
-    loadMonthRecords();
+    if (corrOrigin === "screenHome") loadMonthRecords();
     alert("訂正申請を送信しました。管理者の承認をお待ちください。");
   } catch (err) {
     st.textContent = "送信に失敗しました: " + (err.message || "通信エラー");
@@ -700,14 +728,18 @@ $("corrSubmit").addEventListener("click", async () => {
 
 async function loadMonthRecords() {
   if (!session || !CONFIG.API_URL) return;
+  const request = ++recordsRequest;
   try {
     const vm = viewedMonth();
     const monthParam = `${vm.getFullYear()}-${String(vm.getMonth() + 1).padStart(2, "0")}`;
     const url = apiUrl("records.php") + "?login_id=" + encodeURIComponent(session.login_id) + "&month=" + monthParam;
     const res = await staffFetch(url, { headers: { "X-App-Token": CONFIG.APP_TOKEN || "" } });
     const data = res.data;
+    // 申請前の遅い応答で「申請中」が消えないようにする。
+    if (request !== recordsRequest) return;
     if (res.ok && data.ok && data.month === monthParam && vm.toDateString() === viewedMonth().toDateString()) {
-      monthRecords = data.records || [];
+      if (monthOffset === 0) currentMonthRecords = data.records || [];
+      else pastMonthRecords = data.records || [];
       renderTodayLog();
       if (monthOffset === 0) renderTodayList();
     }
@@ -719,14 +751,14 @@ async function loadMonthRecords() {
 $("monthPrev").addEventListener("click", () => {
   if (monthOffset >= 12) return;
   monthOffset++;
-  monthRecords = [];
+  pastMonthRecords = [];
   renderTodayLog();
   loadMonthRecords();
 });
 $("monthNext").addEventListener("click", () => {
   if (monthOffset <= 0) return;
   monthOffset--;
-  monthRecords = [];
+  pastMonthRecords = [];
   renderTodayLog();
   loadMonthRecords();
 });

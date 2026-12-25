@@ -1,5 +1,5 @@
 // 画面とスクリプトを同じ版で事前保存する。変更時は index.html / app.js と一緒に版を上げる。
-const VERSION = "2.2.0";
+const VERSION = "2.2.1";
 const CACHE_NAME = "attendance-shell-v" + VERSION;
 const inScope = (path) => new URL(path, self.registration.scope).href;
 // 本番の index.html は HTTP に転送されるため、HTTPS のディレクトリURLを使う。
