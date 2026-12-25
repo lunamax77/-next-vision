@@ -1,5 +1,5 @@
 (() => {
-const APP_VERSION = "2.0.1";
+const APP_VERSION = "2.0.2";
 
 // 旧HTMLが版なしの app.js を読み込んだ場合、新画面の要素に触れる前に更新する。
 // 旧Service Workerも初めてのクエリはネットワークから取得する。
@@ -17,6 +17,7 @@ if (!document.querySelector(`script[src="app.js?v=${APP_VERSION}"]`) || !documen
     // オフライン、または再取得後も版が揃わない場合は、自動遷移を繰り返さない。
     if (message) message.textContent = "画面を更新できませんでした。通信を確認して「再読み込み」を押してください。";
     if (button) {
+      button.disabled = false;
       button.textContent = "再読み込み";
       button.addEventListener("click", () => {
         url.searchParams.set("retry", String(Date.now()));
@@ -1093,4 +1094,6 @@ camCancel.addEventListener("click", closeCamera);
   }
 }
 if (!session) prefillLoginForm();
+// 読み込み中に入力した内容を初期化処理で上書きしない。
+loginIdInput.disabled = loginPasswordInput.disabled = loginBtn.disabled = false;
 })();
