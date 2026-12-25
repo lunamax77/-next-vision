@@ -93,3 +93,28 @@ CREATE TABLE IF NOT EXISTS group_report_delivery (
   updated_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
   PRIMARY KEY (slot_jst)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;
+
+CREATE TABLE IF NOT EXISTS staff_enrollments (
+  id INT UNSIGNED NOT NULL AUTO_INCREMENT,
+  token_hash CHAR(64) CHARACTER SET ascii NOT NULL,
+  browser_hash CHAR(64) CHARACTER SET ascii NULL,
+  status VARCHAR(12) NOT NULL DEFAULT 'invited',
+  expires_at DATETIME NOT NULL,
+  submitted_at DATETIME NULL,
+  display_name VARCHAR(100) NULL,
+  phone_number VARCHAR(20) NULL,
+  nearest_station VARCHAR(100) NULL,
+  group_name VARCHAR(100) NULL,
+  area VARCHAR(100) NULL,
+  lat DECIMAL(10,6) NULL,
+  lng DECIMAL(10,6) NULL,
+  reason VARCHAR(300) NULL,
+  account_id INT UNSIGNED NULL,
+  revision INT UNSIGNED NOT NULL DEFAULT 0,
+  mail_status VARCHAR(12) NULL,
+  PRIMARY KEY (id),
+  UNIQUE KEY uniq_enroll_token (token_hash),
+  UNIQUE KEY uniq_enroll_phone (phone_number),
+  KEY idx_enroll_status (status, expires_at),
+  CONSTRAINT fk_enroll_staff FOREIGN KEY (account_id) REFERENCES staff_accounts(id) ON DELETE CASCADE
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;

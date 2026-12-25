@@ -1,0 +1,60 @@
+<!doctype html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="referrer" content="no-referrer">
+<meta name="robots" content="noindex,nofollow">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; style-src 'unsafe-inline'; base-uri 'none'; form-action 'none'">
+<title>スタッフ登録 | 勤怠確認</title>
+<style>
+*{box-sizing:border-box}body{margin:0;font:15px/1.65 -apple-system,BlinkMacSystemFont,"Hiragino Sans",Meiryo,sans-serif;background:#f4f8f6;color:#14352e}
+main{width:min(100%,484px);margin:auto;padding:18px 15px 52px}
+header{display:flex;gap:10px;align-items:center;font-weight:700;padding:0 4px 19px;font-size:17px}
+svg{background:#0f6b5c;padding:7px;border-radius:50%;width:34px;height:34px}
+section{background:white;border:1px solid #d9e5df;border-radius:18px;padding:clamp(16px,5vw,26px);box-shadow:0 3px 12px #13423405}
+h1{font-size:22px;margin:10px 0 4px}p{margin:0 0 14px;color:#506e66;font-size:14px}
+label{display:block;margin:14px 0 5px;font-size:14px;font-weight:650}
+input,select,button,a{font:inherit;font-size:16px;border-radius:10px;display:block;width:100%;padding:10px 12px;min-height:48px}
+input,select{background:white;color:inherit;border:1px solid #c9dcd6}input:focus,select:focus{outline:2px solid #0f6b5c}
+button,a{font-weight:700;background:#0f6b5c;color:white;border:0;cursor:pointer;text-decoration:none;text-align:center;margin-top:18px}
+button:disabled{opacity:.6}#refresh{background:#e8f3ef;color:#0b594c}#tag{background:#e1f2eb;color:#086150;font-size:12px;border-radius:20px;padding:5px 12px;font-weight:700}
+#login{font-size:22px;font-weight:bold;letter-spacing:1px;color:#075b4e}
+#reason,#error{overflow-wrap:anywhere;background:#fff4e3;color:#804707;padding:12px;border-radius:10px;margin:12px 0}
+#reason:empty,#error:empty,[hidden]{display:none}small{display:block;color:#577169;margin:12px 0;font-size:12px}
+</style>
+<script src="join.js?v=1" defer></script>
+</head>
+<body>
+<main>
+<header><svg viewBox="0 0 24 24" fill="none" stroke="white" stroke-width="2"><circle cx="12" cy="12" r="9"/><path d="M12 6v6l4 2"/></svg>勤怠確認</header>
+<section>
+<div aria-live="polite">
+<span id="tag">スタッフ登録</span>
+<h1 id="title">招待を確認しています</h1>
+<p id="message"></p>
+<p id="reason"></p>
+</div>
+<form id="apply" hidden autocomplete="off">
+<label for="name">氏名</label><input id="name" maxlength="100" placeholder="山田 花子" required>
+<label for="phone">電話番号</label><input id="phone" type="tel" maxlength="24" placeholder="090-1234-5678" required>
+<label for="station">最寄駅</label><input id="station" maxlength="100" placeholder="梅田駅" required>
+<label for="area">エリア</label><select id="area" required></select>
+<label for="group">グループ</label><select id="group" required></select>
+<small>勤怠管理とアカウント発行に使用します。最寄駅の座標確認には駅名のみを使用します。</small>
+<button id="submit" type="submit">この内容で申請する</button>
+</form>
+<div id="account" hidden>ログインID<div id="login"></div></div>
+<form id="setup" hidden>
+<label for="password">パスワード（10文字以上）</label><input type="password" id="password" minlength="10" required autocomplete="new-password">
+<label for="again">パスワードの確認</label><input type="password" id="again" minlength="10" required autocomplete="new-password">
+<button type="submit">パスワードを設定して登録を完了</button>
+</form>
+<a id="home" hidden href="./">勤怠アプリでログイン</a>
+<p role="alert" id="error"></p>
+<button id="refresh" type="button" hidden>申請状況を更新</button>
+</section>
+<small>このリンクは本人専用です。登録が完了するまで同じブラウザでお開きください。別の端末に変更する場合は管理者にご相談ください。</small>
+</main>
+</body>
+</html>

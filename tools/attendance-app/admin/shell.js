@@ -4,6 +4,7 @@
   const nav = [
     { href: "index.html", key: "today", label: "本日の状況", icon: '<circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/>' },
     { href: "corrections.html", key: "corrections", label: "訂正申請", icon: '<path d="M4 20h4l10-10-4-4L4 16z"/><path d="M12 8l4 4"/>', badge: true },
+    { href: "enrollments.html", key: "enroll", label: "登録申請", icon: '<circle cx="9" cy="7" r="4"/><path d="M2 21v-2a6 6 0 0 1 6-6h2a6 6 0 0 1 6 6v2M19 7v6m-3-3h6"/>' },
     { href: "accounts.html", key: "staff", label: "スタッフ", icon: '<circle cx="9" cy="8" r="3.5"/><path d="M2.5 20a6.5 6.5 0 0 1 13 0M16 4a3.5 3.5 0 0 1 0 7M21.5 20a6.5 6.5 0 0 0-4.5-6.2"/>' },
     { href: "notifications.html", key: "notify", label: "通知・サマリー", icon: '<rect x="3" y="5" width="18" height="14" rx="2"/><path d="M3 7l9 6 9-6"/>' },
   ];

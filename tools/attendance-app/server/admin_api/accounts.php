@@ -33,7 +33,8 @@ $method = $_SERVER['REQUEST_METHOD'];
 
 if ($method === 'GET') {
     $stmt = $pdo->query(
-        'SELECT id, login_id, password_plain, display_name, group_name, area, phone_number, nearest_station, is_active, created_at
+        'SELECT id, login_id, password_plain, display_name, group_name, area, phone_number, nearest_station, is_active, created_at,
+            EXISTS (SELECT 1 FROM staff_enrollments e WHERE e.account_id=staff_accounts.id AND e.status=\'approved\') AS setup_pending
          FROM staff_accounts ORDER BY created_at DESC'
     );
     respond(200, ['ok' => true, 'accounts' => $stmt->fetchAll()]);
@@ -98,6 +99,14 @@ if ($method === 'POST') {
             'display_name' => $displayName,
             'station_geocoded' => $stationCoords !== null,
         ]);
+    }
+
+    if (in_array($action, ['update', 'reset_password', 'set_active'], true)) {
+        $check = $pdo->prepare("SELECT 1 FROM staff_enrollments WHERE account_id=? AND status='approved'");
+        $check->execute([(int)($input['id'] ?? 0)]);
+        if ($check->fetchColumn()) {
+            respond(409, ['ok' => false, 'error' => '初回設定待ちです。登録申請画面からリンクを再発行できます。']);
+        }
     }
 
     if ($action === 'update') {
