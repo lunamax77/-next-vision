@@ -292,6 +292,53 @@
   .cam-shot.pressed{transform:scale(.94);}
   .cam-shot:disabled{opacity:.5;}
   #canvas{display:none;}
+  /* 追加手順の図は通信不要。打刻ボタンより下にだけ案内を表示する。 */
+  .app-icon{border-radius:23%;flex-shrink:0;}
+  #installBanner{margin-top:16px;padding:10px 12px 4px;border-radius:14px;background:#e3f2ed;border:1px solid #c7e3da;}
+  #installBanner button{border:none;background:transparent;font-weight:700;color:#095b4d;}
+  #installOpen{display:flex;align-items:center;gap:11px;width:100%;padding:4px 0;text-align:left;line-height:1.5;font-size:15px;}
+  #installOpen::after{content:"›";margin-left:auto;font-size:22px;}
+  #installOpen small{display:block;font-size:12px;font-weight:500;color:#45655d;}
+  .install-actions{display:flex;border-top:1px solid #c6e1d8;margin-top:6px;}
+  .install-actions button{flex:1;padding:4px 0;font-size:13px;min-height:40px;}
+  #installSettings{margin-top:14px;color:var(--primary);}
+  #installLogin{margin-top:8px;color:var(--primary);}
+  #installHelp{width:min(430px,calc(100% - 20px));max-width:none;max-height:92vh;max-height:92dvh;position:fixed;inset:0;margin:auto;
+    border:0;padding:18px;border-radius:22px;background:white;color:var(--text);overflow:auto;overscroll-behavior:contain;box-shadow:0 12px 56px #071d1930;z-index:200;}
+  #installHelp::backdrop{background:rgba(10,36,32,.52);}
+  .install-heading{display:flex;align-items:center;gap:11px;position:sticky;top:-18px;z-index:1;
+    background:white;padding:14px 0 10px;margin:-10px 0 0;}
+  .install-heading small{font-size:12px;color:var(--primary);font-weight:700;}
+  #installTitle{font-size:19px;margin:2px 0 0;line-height:1.4;}
+  #installClose{align-self:flex-start;flex:none;margin-left:auto;background:#f0f5f4;border:none;border-radius:50%;height:40px;width:40px;font-size:23px;}
+  .install-switch{display:flex;padding:4px;background:#edf3f1;border-radius:13px;margin-top:6px;}
+  .install-switch button{flex:1;border:none;background:transparent;font-weight:700;font-size:14px;border-radius:10px;min-height:40px;}
+  .install-switch [aria-pressed=true]{background:white;color:#0a6253;box-shadow:0 1px 5px #10342e20;}
+  #installBrowser,#installNow{margin-top:12px;}
+  #installBrowser{padding:12px;border-radius:12px;line-height:1.6;font-size:14px;background:#fff5df;color:#714600;}
+  #installBrowser p{margin:4px 0 10px;}
+  #installBrowser button{min-height:42px;height:auto;padding:6px;color:#714600;}
+  #installUrl{display:block;max-width:100%;font-size:16px;margin-top:8px;}
+  #copyResult{font-size:13px;}
+  #installSteps{list-style:none;padding:0;margin:6px 0 0;counter-reset:step;}
+  #installSteps li{display:flex;align-items:center;gap:12px;padding:14px 0;counter-increment:step;}
+  #installSteps li+li{border-top:1px solid var(--border);}
+  #installSteps strong{font-size:14.5px;line-height:1.6;}
+  #installSteps strong::before{content:counter(step);background:var(--primary);color:white;display:inline-block;vertical-align:1px;border-radius:50%;width:20px;line-height:20px;text-align:center;margin-right:5px;font-size:12px;}
+  #installSteps p,.install-finish{font-size:13px;line-height:1.6;color:#47635c;margin:4px 0 0;}
+  #installSteps svg{flex:none;width:31%;background:#f1f6f5;border-radius:12px;stroke-linecap:round;stroke-linejoin:round;}
+  #installSteps svg rect:not([fill]){fill:white;stroke:#d0dedb;}
+  #installSteps svg rect.target{stroke:#0a8069;stroke-width:2;fill:#ddf6ec;}
+  #installSteps svg path{fill:none;stroke-width:2;}
+  #installSteps svg .arrow{stroke:#0a8069;stroke-width:3;}
+  #installSteps svg text{font-size:8px;fill:#163c32;font-weight:700;}
+  #installSteps[data-os=ios] .android-art,#installSteps[data-os=android] .ios-art{display:none;}
+  .install-finish{background:#e6f5ef;color:#095b4d;padding:10px 12px;border-radius:10px;margin:0 0 14px;}
+  .install-foot{display:block;text-align:center;font-size:12px;line-height:1.5;color:var(--text-sub);}
+  @media(max-width:360px){
+    #installHelp{padding:14px;}.install-heading{top:-14px;}#installTitle{font-size:16px;}#installSteps li{gap:8px;}
+    #installSteps strong{font-size:14px;}#installOpen{font-size:14px;}
+  }
 </style>
 </head>
 <body>
@@ -308,14 +355,84 @@
     </div>
   </div>
 
-  <aside id="installHelp" hidden aria-labelledby="installTitle" style="padding:16px 18px;margin:10px 0 18px;border-radius:14px;background:var(--primary-soft,#e1f2ec);color:var(--text)">
-    <strong id="installTitle">勤怠確認をホーム画面に追加</strong>
-    <p id="installSteps" style="font-size:14px;line-height:1.7;margin:8px 0"></p>
-    <div style="display:flex;gap:10px;flex-wrap:wrap">
-      <button type="button" class="btn" id="installNow" hidden>インストール</button>
-      <button type="button" class="btn secondary" id="installLater">案内を閉じる</button>
+  <dialog id="installHelp" aria-labelledby="installTitle" hidden>
+    <div class="install-heading">
+      <img class="app-icon" width="42" height="42" src="icon-192.png?v=2" alt="">
+      <div><small>勤怠確認</small><h2 id="installTitle">ホーム画面に追加</h2></div>
+      <button type="button" id="installClose" aria-label="案内を閉じる" autofocus>×</button>
     </div>
-  </aside>
+    <div class="install-switch" role="group" aria-label="スマホの種類">
+      <button type="button" id="installIos">iPhone・iPad</button>
+      <button type="button" id="installAndroid">Android</button>
+    </div>
+    <div id="installBrowser" hidden>
+      <strong id="browserTitle"></strong>
+      <p id="browserHint"></p>
+      <button type="button" class="btn-outline" id="copyInstallUrl">勤怠画面のURLをコピー</button>
+      <input id="installUrl" readonly hidden aria-label="コピー用の勤怠画面URL">
+      <span role="status" id="copyResult"></span>
+    </div>
+    <button type="button" class="btn" id="installNow" hidden>今すぐインストール</button>
+    <ol id="installSteps">
+      <li>
+        <svg viewBox="0 0 120 84" role="img" aria-label="Safariの共有ボタンの例" class="ios-art">
+          <rect x="6" y="20" width="108" height="43" rx="13"/>
+          <path d="M23 35l-6 7 6 7m13-14 6 7-6 7M94 34h11v16H94zM91 37v16h11" stroke="#809395"/>
+          <rect class="target" x="49" y="24" width="36" height="35" rx="9"/>
+          <path stroke="#0868c8" d="M63 39h-5v14h18V39h-5m-4 6V30m-5 5 5-5 5 5"/>
+          <path class="arrow" d="M94 69L78 55m1 9-1-9 9 1"/>
+        </svg>
+        <svg viewBox="0 0 120 84" role="img" aria-label="Chromeのアドレスバー右端のメニューの例" class="android-art">
+          <rect x="5" y="16" width="110" height="44" rx="10"/>
+          <rect x="12" y="26" width="57" height="23" rx="11" fill="#eff3f5" stroke="none"/>
+          <path d="M20 35h7m-7 5h7m7-2h24" stroke="#98a7ac"/>
+          <rect class="target" x="78" y="21" width="30" height="34" rx="7"/>
+          <path d="M93 31v.1M93 38v.1M93 45v.1" stroke="#233940" stroke-width="4"/>
+          <path class="arrow" d="M67 71l16-17m-9 1 9-1-1 9"/>
+        </svg>
+        <div><strong id="installFirst"></strong><p id="installFirstNote"></p></div>
+      </li>
+      <li>
+        <svg viewBox="0 0 120 84" role="img" aria-label="メニュー内のホーム画面に追加の例">
+          <rect x="10" y="5" width="100" height="74" rx="10"/>
+          <path d="M22 18h40m-40 48h51" stroke="#c4d1d3" stroke-width="4"/>
+          <rect class="target" x="5" y="26" width="110" height="32" rx="7"/>
+          <g class="ios-art">
+            <text x="12" y="45">ホーム画面に追加</text>
+            <path d="M91 35h14v14H91zM98 38v8m-4-4h8" stroke="#205143" stroke-width="1.5"/>
+          </g>
+          <g class="android-art">
+            <path d="M15 34h11v5m0 7v5H15V34m7 8h9m-3-3 3 3-3 3" stroke="#205143" stroke-width="1.5"/>
+            <text x="35" y="45">ホーム画面に追加</text>
+          </g>
+        </svg>
+        <div><strong>「ホーム画面に追加」を選ぶ</strong><p id="installSecondNote"></p></div>
+      </li>
+      <li>
+        <svg viewBox="0 0 120 84" role="img" aria-label="確認画面で選ぶボタンの例">
+          <rect x="7" y="8" width="106" height="68" rx="10"/>
+          <g class="ios-art">
+            <rect class="target" x="69" y="13" width="38" height="23" rx="7"/>
+            <text x="78" y="28" style="fill:#0868c8;font-size:10px">追加</text>
+            <path d="M17 24h28M17 56h47" stroke="#c4d1d3" stroke-width="4"/>
+            <rect x="76" y="48" width="27" height="16" rx="8" fill="#1aab66" stroke="none"/>
+            <circle cx="95" cy="56" r="6" fill="white" stroke="none"/>
+          </g>
+          <g class="android-art">
+            <text x="19" y="32" style="font-size:11px">勤怠確認</text>
+            <rect class="target" x="34" y="42" width="73" height="25" rx="12"/>
+            <text x="41" y="58" style="fill:#075ead;font-size:9px">インストール</text>
+          </g>
+        </svg>
+        <div><strong id="installThird"></strong><p id="installThirdNote"></p></div>
+      </li>
+    </ol>
+    <p class="install-finish">追加したら、ホーム画面の「勤怠確認」から起動できます。</p>
+    <button type="button" class="btn-outline" id="installDone">追加済みなので案内を非表示にする</button>
+    <button type="button" class="btn-ghost" id="installLater">あとで設定する</button>
+    <small class="install-foot">「あとで設定する」を押すと7日間非表示になります。
+      ログイン後は設定からいつでも確認できます。</small>
+  </dialog>
 
   <!-- ログイン -->
   <div class="login-card" id="loginBox">
@@ -331,6 +448,7 @@
     </div>
     <button type="button" class="btn" id="loginBtn" disabled>ログイン</button>
     <div class="msg" id="loginError"></div>
+    <button type="button" class="btn-ghost" hidden id="installLogin" aria-haspopup="dialog">ホーム画面への追加方法を見る ›</button>
   </div>
 
   <div id="appBody" hidden>
@@ -367,6 +485,17 @@
         <svg viewBox="0 0 24 24"><path d="M4 8h3l2-3h6l2 3h3v11H4z"/><circle cx="12" cy="13" r="3.5"/></svg>
         <span>位置情報と本人写真が必要です</span>
       </div>
+
+      <aside id="installBanner" hidden aria-label="インストール案内">
+        <button type="button" id="installOpen" aria-haspopup="dialog">
+          <img class="app-icon" width="42" height="42" src="icon-192.png?v=2" alt="">
+          <span>勤怠確認をホーム画面に追加<small>画像で見るかんたん3ステップ</small></span>
+        </button>
+        <div class="install-actions">
+          <button type="button" id="bannerLater">あとで設定する</button>
+          <button type="button" id="bannerDone">追加済み</button>
+        </div>
+      </aside>
 
       <div class="section-head">
         <h3>今日の記録</h3>
@@ -562,6 +691,7 @@
         <div class="list-item"><span class="k">アプリ版</span><span class="v" id="setVersion"></span></div>
       </div>
       <p class="result-note" style="margin-top:14px">ログインから24時間で自動的にログアウトします。位置情報とカメラの許可は端末の設定から変更できます。</p>
+      <button type="button" class="btn-outline" id="installSettings" hidden aria-haspopup="dialog">ホーム画面への追加方法を見る ›</button>
       <button type="button" class="btn-outline" id="logoutBtn">ログアウト</button>
     </section>
 
@@ -604,7 +734,7 @@
     navigator.serviceWorker.register("sw.js", { updateViaCache: "none" }).catch(() => {});
   }
 </script>
-<script src="config.js?v=2.1.0"></script>
-<script src="app.js?v=2.1.0" onerror="document.getElementById('loginError').textContent='読み込めませんでした。通信を確認して画面を再読み込みしてください。'"></script>
+<script src="config.js?v=2.2.0"></script>
+<script src="app.js?v=2.2.0" onerror="document.getElementById('loginError').textContent='読み込めませんでした。通信を確認して画面を再読み込みしてください。'"></script>
 </body>
 </html>

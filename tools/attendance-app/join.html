@@ -23,10 +23,10 @@ button:disabled{opacity:.6}#refresh{background:#e8f3ef;color:#0b594c}#tag{backgr
 #reason,#error{overflow-wrap:anywhere;background:#fff4e3;color:#804707;padding:12px;border-radius:10px;margin:12px 0}
 #reason:empty,#error:empty,[hidden]{display:none}small{display:block;color:#577169;margin:12px 0;font-size:12px}
 #installGuide{margin-top:16px;padding:16px;border-radius:12px;background:#ebf6f2;color:#164c41}
-#installGuide h2{margin:0 0 6px;font-size:17px}#installGuide p{font-size:14px;margin:5px 0;color:inherit}
+#installGuide h2{display:flex;gap:10px;align-items:center;margin:0 0 10px;font-size:17px;line-height:1.45}#installGuide img{border-radius:23%}#installGuide p{font-size:14px;margin:5px 0;color:inherit}
 #installGuide a{margin:12px 0 0}#installGuide small{margin-bottom:0}
 </style>
-<script src="join.js?v=2" defer></script>
+<script src="join.js?v=3" defer></script>
 </head>
 <body>
 <main>
@@ -54,7 +54,7 @@ button:disabled{opacity:.6}#refresh{background:#e8f3ef;color:#0b594c}#tag{backgr
 <button type="submit">パスワードを設定して登録を完了</button>
 </form>
 <div id="installGuide" hidden>
-  <h2>勤怠確認をホーム画面に追加</h2>
+  <h2><img width="42" height="42" src="icon-192.png?v=2" alt="">勤怠確認をホーム画面に追加</h2>
   <p>ログインIDを控えて、下のボタンから勤怠画面を開いてください。</p>
   <p id="installHint"></p>
   <a id="home" href="./?install=1">勤怠アプリを開く</a>

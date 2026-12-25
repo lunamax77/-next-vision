@@ -1,5 +1,5 @@
 (() => {
-const APP_VERSION = "2.1.0";
+const APP_VERSION = "2.2.0";
 
 // 旧HTMLが版なしの app.js を読み込んだ場合、新画面の要素に触れる前に更新する。
 // 旧Service Workerも初めてのクエリはネットワークから取得する。
@@ -42,36 +42,128 @@ function apiUrl(name) {
 
 const $ = (id) => document.getElementById(id);
 
-// 招待情報を含まない勤怠トップだけをホーム画面に追加する。
-function showInstallHelp() {
-  const url = new URL(location.href);
-  if (url.searchParams.get("install") !== "1") return;
-  url.searchParams.delete("install");
-  history.replaceState(null, "", url);
-  if (navigator.standalone || matchMedia("(display-mode: standalone)").matches) return;
+// 案内の状態はこのブラウザ内だけで管理。勤怠・認証の保存領域とは分ける。
+function setupInstallGuide() {
+  const key = "attendance-app-install-reminder-v1";
   const help = $("installHelp");
   const install = $("installNow");
-  help.hidden = false;
   const ua = navigator.userAgent;
   const ios = /iPhone|iPad|iPod/.test(ua) || (navigator.platform === "MacIntel" && navigator.maxTouchPoints > 1);
-  $("installSteps").textContent = ios
-    ? "Safariの「共有」→「ホーム画面に追加」→「追加」。表示される場合は「Webアプリとして開く」をオンにします。"
-    : /Android/.test(ua)
-    ? "Chromeの︙から「ホーム画面に追加」または「インストールしてショートカットを作成」を選び、「インストール」を押します。"
-    : "ブラウザのメニューからインストールできます。スマホではSafariの共有、またはChromeのメニューからホーム画面に追加してください。";
-  $("installLater").onclick = () => { help.hidden = true; };
-  window.addEventListener("appinstalled", () => { help.hidden = true; });
+  const android = /Android/i.test(ua);
+  const line = /\bLine\//i.test(ua);
+  const webview = line || /FBAN|FBAV|Instagram|;\s*wv\)/i.test(ua);
+  const standalone = matchMedia("(display-mode: standalone)");
+  const inApp = () => navigator.standalone || standalone.matches;
+  const url = new URL(location.href);
+  const requested = url.searchParams.get("install") === "1";
+  // コピー先は勤怠トップ固定。招待リンクや現在のクエリ文字列を含めない。
+  const link = new URL("./?install=1", location.href).href;
+  if (requested) {
+    url.searchParams.delete("install");
+    history.replaceState(null, "", url);
+  }
+  let deferred = null;
+  let setting = "";
+  try { setting = localStorage.getItem(key) || ""; } catch {}
+  function syncBanner() {
+    const installed = inApp() || setting === "done";
+    const hide = installed || Number(setting) > Date.now();
+    $("installBanner").hidden = hide;
+    $("installLogin").hidden = hide;
+    $("installSettings").hidden = inApp();
+    if (inApp()) closeGuide();
+  }
+  function closeGuide() {
+    if (help.open && help.close) help.close();
+    help.hidden = true;
+  }
+  function dismiss(value) {
+    setting = value;
+    try { localStorage.setItem(key, setting); } catch {}
+    closeGuide();
+    syncBanner();
+  }
+  function selectDevice(isIos) {
+    const browser = isIos ? "Safari" : "Chrome";
+    $("installIos").setAttribute("aria-pressed", String(isIos));
+    $("installAndroid").setAttribute("aria-pressed", String(!isIos));
+    $("installSteps").dataset.os = isIos ? "ios" : "android";
+    $("installFirst").textContent = isIos ? "Safariで「共有」を開く" : "Chromeの「︙」を開く";
+    $("installFirstNote").textContent = isIos
+      ? "四角に上矢印のボタンです。見当たらないときは「…」から「共有」を選びます。"
+      : "画面上部のアドレスバーの右にある、縦に並んだ3つの点を押します。";
+    $("installSecondNote").textContent = isIos
+      ? "下にスクロールします。見つからない場合は「アクションを編集」を確認します。"
+      : "「インストールしてショートカットを作成」や「アプリをインストール」と表示される場合もあります。";
+    $("installThird").textContent = isIos ? "「追加」を押す" : "「インストール」を押す";
+    $("installThirdNote").textContent = isIos
+      ? "「Webアプリとして開く」が表示されたらオンにして、右上の「追加」を押します。"
+      : "「勤怠確認」と表示されていることを確かめ、画面の指示に従ってください。";
+    const desktop = !ios && !android;
+    $("installBrowser").hidden = !webview && !desktop;
+    $("browserTitle").textContent = webview ? browser + "で開き直してください" : "スマホの" + browser + "で開いてください";
+    $("browserHint").textContent = webview
+      ? (line ? "LINE" : "アプリ") + "のメニューから外部ブラウザで開きます。開けない場合は下のURLをコピーし、" + browser + "のアドレスバーに貼り付けてください。"
+      : "このページのURLをスマホに送り、スマホで次の手順に進みます。";
+    install.hidden = !deferred || isIos || webview || !android;
+  }
+  function showGuide() {
+    if (inApp()) return;
+    $("copyResult").textContent = "";
+    $("installUrl").hidden = true;
+    selectDevice(!android);
+    help.hidden = false;
+    if (help.showModal && !help.open) help.showModal();
+    else if (!help.showModal) help.setAttribute("open", "");
+    help.scrollTop = 0;
+  }
+  for (const id of ["installOpen","installSettings","installLogin"]) $(id).onclick = showGuide;
+  $("installIos").onclick = () => selectDevice(true);
+  $("installAndroid").onclick = () => selectDevice(false);
+  $("installClose").onclick = closeGuide;
+  help.addEventListener("cancel", closeGuide);
+  $("installLater").onclick = $("bannerLater").onclick = () => dismiss(String(Date.now() + 7 * 86400000));
+  $("installDone").onclick = $("bannerDone").onclick = () => dismiss("done");
+  $("copyInstallUrl").onclick = async () => {
+    const field = $("installUrl");
+    try {
+      await navigator.clipboard.writeText(link);
+      $("copyResult").textContent = "勤怠画面のURLをコピーしました。";
+    } catch {
+      field.hidden = false;
+      field.value = link;
+      field.focus();
+      field.select();
+      $("copyResult").textContent = "URLを長押ししてコピーしてください。";
+    }
+  };
+  window.addEventListener("appinstalled", () => dismiss("done"));
   window.addEventListener("beforeinstallprompt", event => {
+    if (!android || webview || inApp()) return;
     event.preventDefault();
-    install.hidden = false;
-    install.onclick = async () => {
-      install.hidden = true;
-      await event.prompt();
-      if ((await event.userChoice).outcome === "accepted") help.hidden = true;
-    };
+    deferred = event;
+    install.hidden = $("installSteps").dataset.os !== "android";
   });
+  install.onclick = async () => {
+    const prompt = deferred;
+    if (!prompt) return;
+    deferred = null;
+    install.hidden = true;
+    try {
+      await prompt.prompt();
+      if ((await prompt.userChoice).outcome === "accepted") dismiss("done");
+    } catch { /* 手動の3ステップを引き続き表示 */ }
+  };
+  window.addEventListener("storage", e => {
+    if (e.key === key) { setting = e.newValue || ""; syncBanner(); }
+  });
+  window.addEventListener("pageshow", syncBanner);
+  document.addEventListener("visibilitychange", () => { if (!document.hidden) syncBanner(); });
+  if (standalone.addEventListener) standalone.addEventListener("change", syncBanner);
+  syncBanner();
+  if (requested) showGuide();
 }
-try { showInstallHelp(); } catch { /* 案内が使えない端末でもログインは可能 */ }
+try { setupInstallGuide(); } catch { /* 案内の初期化に失敗しても打刻を止めない */ }
 
 // ---- 要素 ----
 const statusEl = $("status");

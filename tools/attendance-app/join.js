@@ -48,9 +48,8 @@
     el("inviteNote").hidden = s === "done";
     const ios = /iPhone|iPad|iPod/.test(navigator.userAgent) ||
       (navigator.platform === "MacIntel" && navigator.maxTouchPoints > 1);
-    el("installHint").textContent = ios ? "iPhone・iPadは、次の画面でSafariの共有から「ホーム画面に追加」を選びます。" :
-      /Android/.test(navigator.userAgent) ? "Androidは、次の画面でChromeのメニューから「アプリをインストール」または「ホーム画面に追加」を選びます。" :
-      "スマホのSafariまたはChromeで勤怠画面を開くと、ホーム画面から起動できます。";
+    const deviceName = ios ? "iPhone・iPad" : /Android/i.test(navigator.userAgent) ? "Android" : "スマホ";
+    el("installHint").textContent = deviceName + "での追加方法を、次の画面で画像付きの3ステップでご案内します。";
     el("refresh").hidden = s !== "pending";
     if (edit) {
       revision = data.revision;
