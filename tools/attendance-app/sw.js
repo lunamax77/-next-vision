@@ -2,7 +2,8 @@
 const VERSION = "2.0.1";
 const CACHE_NAME = "attendance-shell-v" + VERSION;
 const inScope = (path) => new URL(path, self.registration.scope).href;
-const INDEX = inScope("index.html");
+// 本番の index.html は HTTP に転送されるため、HTTPS のディレクトリURLを使う。
+const HOME = inScope("./");
 const APP = inScope("app.js?v=" + VERSION);
 const CONFIG = inScope("config.js?v=" + VERSION);
 const ASSETS = [
@@ -14,9 +15,9 @@ self.addEventListener("install", (event) => {
   event.waitUntil((async () => {
     const cache = await caches.open(CACHE_NAME);
     const fresh = (url) => new Request(url, { cache: "reload" });
-    await cache.addAll([INDEX, APP, CONFIG].map(fresh));
+    await cache.addAll([HOME, APP, CONFIG].map(fresh));
     // 配置中の版ずれを検出したら、稼働中のキャッシュは残して次の起動で再試行する。
-    const html = await (await cache.match(INDEX)).text();
+    const html = await (await cache.match(HOME)).text();
     const js = await (await cache.match(APP)).text();
     if (!html.includes(`src="app.js?v=${VERSION}"`) || !js.includes(`const APP_VERSION = "${VERSION}"`)) {
       throw new Error("勤怠画面とスクリプトの版が一致しません");
@@ -55,8 +56,8 @@ self.addEventListener("fetch", (event) => {
   if (req.method !== "GET") return;
   const url = new URL(req.url);
   const path = url.origin + url.pathname;
-  if (req.mode === "navigate" && (path === inScope("./") || path === INDEX)) {
-    event.respondWith(networkFirst(req, INDEX));
+  if (req.mode === "navigate" && (path === HOME || path === inScope("index.html"))) {
+    event.respondWith(networkFirst(path === HOME ? req : HOME + url.search, HOME));
   } else if (req.url === inScope("app.js")) {
     event.respondWith(networkFirst(req, APP));
   } else if (req.url === CONFIG || req.url === inScope("config.js")) {
