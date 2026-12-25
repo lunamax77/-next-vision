@@ -589,7 +589,13 @@
   <canvas id="canvas"></canvas>
 </div>
 
-<script src="config.js"></script>
-<script src="app.js"></script>
+<!-- app.js / sw.js と同じ版を指定。旧キャッシュ内の版なしスクリプトを再利用しない。 -->
+<script>
+  if ("serviceWorker" in navigator) {
+    navigator.serviceWorker.register("sw.js", { updateViaCache: "none" }).catch(() => {});
+  }
+</script>
+<script src="config.js?v=2.0.1"></script>
+<script src="app.js?v=2.0.1" onerror="document.getElementById('loginError').textContent='読み込めませんでした。通信を確認して画面を再読み込みしてください。'"></script>
 </body>
 </html>

@@ -1,4 +1,32 @@
-const APP_VERSION = "2.0.0";
+(() => {
+const APP_VERSION = "2.0.1";
+
+// 旧HTMLが版なしの app.js を読み込んだ場合、新画面の要素に触れる前に更新する。
+// 旧Service Workerも初めてのクエリはネットワークから取得する。
+if (!document.querySelector(`script[src="app.js?v=${APP_VERSION}"]`) || !document.getElementById("goRecords")) {
+  const url = new URL(location.href);
+  const message = document.getElementById("loginError");
+  const button = document.getElementById("loginBtn");
+  const retry = () => {
+    url.searchParams.set("attendance-ui", APP_VERSION);
+    location.replace(url.href);
+  };
+  if (!url.searchParams.has("attendance-ui") && navigator.onLine) {
+    retry();
+  } else {
+    // オフライン、または再取得後も版が揃わない場合は、自動遷移を繰り返さない。
+    if (message) message.textContent = "画面を更新できませんでした。通信を確認して「再読み込み」を押してください。";
+    if (button) {
+      button.textContent = "再読み込み";
+      button.addEventListener("click", () => {
+        url.searchParams.set("retry", String(Date.now()));
+        retry();
+      });
+    }
+  }
+  return;
+}
+
 const STORAGE_KEY = "attendance-app-entries";
 const SESSION_KEY = "attendance-app-session";
 const LAST_LOGIN_ID_KEY = "attendance-app-last-login-id";
@@ -1065,9 +1093,4 @@ camCancel.addEventListener("click", closeCamera);
   }
 }
 if (!session) prefillLoginForm();
-
-if ("serviceWorker" in navigator) {
-  window.addEventListener("load", () => {
-    navigator.serviceWorker.register("sw.js").catch(() => {});
-  });
-}
+})();
