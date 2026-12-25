@@ -5,7 +5,6 @@ CREATE TABLE IF NOT EXISTS staff_accounts (
   id INT UNSIGNED NOT NULL AUTO_INCREMENT,
   login_id VARCHAR(30) NOT NULL,      -- スタッフ用ログインID(例: staff0001)
   password_hash VARCHAR(255) NOT NULL,
-  password_plain VARCHAR(50) NULL,
   display_name VARCHAR(100) NOT NULL,
   group_name VARCHAR(100) NULL,           -- 所属グループ(任意)
   area VARCHAR(100) NULL,                 -- エリア(九州・本社 等。メール通知の振り分けに使用)
@@ -43,6 +42,7 @@ CREATE TABLE IF NOT EXISTS attendance_records (
   created_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP,
   PRIMARY KEY (id),
   KEY idx_staff_time (staff_name, recorded_at),
+  UNIQUE KEY uniq_login_client (login_id, client_id),
   KEY idx_login_time (login_id, recorded_at)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;
 
@@ -117,4 +117,14 @@ CREATE TABLE IF NOT EXISTS staff_enrollments (
   UNIQUE KEY uniq_enroll_phone (phone_number),
   KEY idx_enroll_status (status, expires_at),
   CONSTRAINT fk_enroll_staff FOREIGN KEY (account_id) REFERENCES staff_accounts(id) ON DELETE CASCADE
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;
+
+CREATE TABLE IF NOT EXISTS staff_sessions (
+  token_hash CHAR(64) CHARACTER SET ascii NOT NULL,
+  account_id INT UNSIGNED NOT NULL,
+  expires_at DATETIME NOT NULL,
+  PRIMARY KEY (token_hash),
+  KEY idx_session_expiry (expires_at),
+  KEY idx_session_staff (account_id),
+  CONSTRAINT fk_session_staff FOREIGN KEY (account_id) REFERENCES staff_accounts(id) ON DELETE CASCADE
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;

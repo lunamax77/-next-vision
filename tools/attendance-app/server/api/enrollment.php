@@ -66,7 +66,7 @@ enroll_run(false, static function (PDO $db, array $input, array $config): array 
     enroll_require(is_string($password) && mb_strlen(trim($password), 'UTF-8') >= 10
         && strlen($password) <= 72 && strpos($password, "\0") === false,
         'パスワードは10文字以上、72バイト以内で入力してください。', 422);
-    $account = enroll_query($db, 'SELECT login_id FROM staff_accounts WHERE id=? AND is_active=0 AND password_plain IS NULL FOR UPDATE',
+    $account = enroll_query($db, 'SELECT login_id FROM staff_accounts WHERE id=? AND is_active=0 FOR UPDATE',
         [$row['account_id']])->fetch();
     enroll_require((bool)$account, 'アカウント状態が変わりました。管理者にご相談ください。');
     enroll_query($db, 'UPDATE staff_accounts SET password_hash=?, is_active=1 WHERE id=?',

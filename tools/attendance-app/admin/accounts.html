@@ -61,7 +61,6 @@
           <tr>
             <th>氏名</th>
             <th>ID</th>
-            <th>パスワード</th>
             <th>グループ</th>
             <th>エリア</th>
             <th>電話番号</th>
@@ -82,7 +81,7 @@
     <h2 id="overlayTitle">アカウントを発行しました</h2>
     <div class="kv"><span>ID</span><span class="v" id="overlayLoginId"></span></div>
     <div class="kv"><span>パスワード</span><span class="v" id="overlayPassword"></span></div>
-    <p class="note" style="margin-top:12px">パスワードはスタッフ一覧でも確認できます。本人にIDとパスワードを伝えてください。</p>
+    <p class="note" style="margin-top:12px">仮パスワードの表示は今回限りです。閉じる前に本人へ安全にお伝えください。</p>
     <button type="button" class="btn close-btn" id="overlayClose">閉じる</button>
   </div>
 </div>
@@ -157,6 +156,7 @@ function showOverlay(title, loginId, password) {
   overlay.classList.add("open");
 }
 document.getElementById("overlayClose").addEventListener("click", () => {
+  document.getElementById("overlayPassword").textContent = "";
   overlay.classList.remove("open");
   load();
 });
@@ -260,7 +260,7 @@ function renderTable() {
   const active = currentFilter();
   const rows = allAccounts.filter((a) => !active || (a.group_name || UNGROUPED) === active);
   if (rows.length === 0) {
-    tbody.innerHTML = '<tr><td colspan="10" style="color:var(--text-faint);">該当するアカウントがありません</td></tr>';
+    tbody.innerHTML = '<tr><td colspan="9" style="color:var(--text-faint);">該当するアカウントがありません</td></tr>';
     return;
   }
   tbody.innerHTML = rows
@@ -275,9 +275,6 @@ function renderTable() {
           <tr>
             <td><div class="name-cell"><span class="avatar">${(a.display_name || "?").trim().charAt(0)}</span>${a.display_name}</div></td>
             <td class="pw">${a.login_id}</td>
-            <td>${a.password_plain
-              ? `<span class="pw">${a.password_plain}</span>`
-              : '<span class="pw-unknown" title="本人が設定したパスワードは表示されません">非表示</span>'}</td>
             <td>${a.group_name || "-"}</td>
             <td>${a.area || "-"}</td>
             <td>${a.phone_number || "-"}</td>
@@ -401,6 +398,7 @@ tbody.addEventListener("click", async (e) => {
   }
 
   if (action === "reset") {
+    if (!confirm(btn.dataset.name + " さんのパスワードを再発行しますか？現在のパスワードとログインは無効になります。")) return;
     try {
       const data = await api({ action: "reset_password", id });
       showOverlay(`${btn.dataset.name} さんのパスワードを再発行しました`, btn.dataset.login, data.password);

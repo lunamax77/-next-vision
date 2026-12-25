@@ -65,6 +65,17 @@ try {
         // コメント行を除き、; で文に分割
         $lines = array_filter(array_map('rtrim', explode("\n", $sql)), static fn($l) => trim($l) !== '' && strpos(trim($l), '--') !== 0);
         $statements = array_filter(array_map('trim', explode(';', implode("\n", $lines))), static fn($s) => $s !== '');
+        $clearLegacy = $name === 'migration_2026-12-25_staff_sessions.sql';
+        if ($clearLegacy) {
+            // 新規構築したDBには旧列がない。既存DBではログイン用ハッシュの欠落時に消去しない。
+            $clearLegacy = (bool)$pdo->query("SHOW COLUMNS FROM staff_accounts LIKE 'password_plain'")->fetch();
+            if (!$clearLegacy) {
+                $statements = array_filter($statements, static fn($s) => strpos($s, 'UPDATE staff_accounts ') !== 0);
+            } elseif ($pdo->query("SELECT COUNT(*) FROM staff_accounts WHERE password_plain IS NOT NULL
+                AND (password_hash IS NULL OR password_hash='')")->fetchColumn()) {
+                throw new RuntimeException('staff password hash missing');
+            }
+        }
         foreach ($statements as $stmt) {
             try {
                 $pdo->exec($stmt);
@@ -77,6 +88,12 @@ try {
                 }
                 throw $e;
             }
+        }
+        if ($clearLegacy) {
+            if ($pdo->query("SELECT COUNT(*) FROM staff_accounts WHERE password_plain IS NOT NULL")->fetchColumn()) {
+                throw new RuntimeException('legacy password cleanup incomplete');
+            }
+            $log('verified: no stored plaintext staff passwords');
         }
         $pdo->prepare('INSERT IGNORE INTO schema_migrations (filename) VALUES (:f)')->execute(['f' => $name]);
         $log("applied: $name");
