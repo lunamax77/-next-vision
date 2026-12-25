@@ -1,9 +1,11 @@
 <?php
 declare(strict_types=1);
 
+header('Cache-Control: no-store');
 header('Content-Type: application/json; charset=utf-8');
 
 require __DIR__ . '/../lib/db.php';
+require __DIR__ . '/../lib/staff_session.php';
 require __DIR__ . '/../lib/audit.php';
 
 function respond(int $status, array $body): void
@@ -43,8 +45,10 @@ if ($loginId === '' || $password === '') {
 
 try {
     $pdo = attendance_db($config);
+    $pdo->prepare('DELETE FROM staff_sessions WHERE expires_at<=?')->execute([gmdate('Y-m-d H:i:s')]);
+    $pdo->beginTransaction();
     $stmt = $pdo->prepare(
-        'SELECT password_hash, display_name, nearest_station, is_active FROM staff_accounts WHERE login_id = :login_id'
+        'SELECT id, login_id, password_hash, display_name, nearest_station, is_active FROM staff_accounts WHERE login_id = :login_id FOR UPDATE'
     );
     $stmt->execute(['login_id' => $loginId]);
     $row = $stmt->fetch();
@@ -54,13 +58,26 @@ try {
 }
 
 if (!$row || (int)$row['is_active'] !== 1 || !password_verify($password, $row['password_hash'])) {
+    $pdo->rollBack();
     audit_log('login_failed', ['login_id' => $loginId]);
     respond(401, ['ok' => false, 'error' => 'IDまたはパスワードが違います']);
 }
 
+try {
+    // 旧版の有効なログインから移行するとき、24時間の期限を延長しない。
+    $lifetime = (int)($input['remaining_seconds'] ?? STAFF_LIFETIME);
+    staff_start_session($pdo, (int)$row['id'], $lifetime);
+    $pdo->commit();
+} catch (Throwable $e) {
+    if ($pdo->inTransaction()) $pdo->rollBack();
+    respond(503, ['ok' => false, 'error' => 'ログインを完了できませんでした。通信を確認して再度お試しください。']);
+}
+
+$loginId = $row['login_id'];
 audit_log('login_ok', ['login_id' => $loginId]);
 respond(200, [
     'ok' => true,
+    'authenticated' => true,
     'login_id' => $loginId,
     'display_name' => $row['display_name'],
     'nearest_station' => $row['nearest_station'],

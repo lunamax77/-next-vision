@@ -22,8 +22,11 @@ button:disabled{opacity:.6}#refresh{background:#e8f3ef;color:#0b594c}#tag{backgr
 #login{font-size:22px;font-weight:bold;letter-spacing:1px;color:#075b4e}
 #reason,#error{overflow-wrap:anywhere;background:#fff4e3;color:#804707;padding:12px;border-radius:10px;margin:12px 0}
 #reason:empty,#error:empty,[hidden]{display:none}small{display:block;color:#577169;margin:12px 0;font-size:12px}
+#installGuide{margin-top:16px;padding:16px;border-radius:12px;background:#ebf6f2;color:#164c41}
+#installGuide h2{margin:0 0 6px;font-size:17px}#installGuide p{font-size:14px;margin:5px 0;color:inherit}
+#installGuide a{margin:12px 0 0}#installGuide small{margin-bottom:0}
 </style>
-<script src="join.js?v=1" defer></script>
+<script src="join.js?v=2" defer></script>
 </head>
 <body>
 <main>
@@ -50,11 +53,17 @@ button:disabled{opacity:.6}#refresh{background:#e8f3ef;color:#0b594c}#tag{backgr
 <label for="again">パスワードの確認</label><input type="password" id="again" minlength="10" required autocomplete="new-password">
 <button type="submit">パスワードを設定して登録を完了</button>
 </form>
-<a id="home" hidden href="./">勤怠アプリでログイン</a>
+<div id="installGuide" hidden>
+  <h2>勤怠確認をホーム画面に追加</h2>
+  <p>ログインIDを控えて、下のボタンから勤怠画面を開いてください。</p>
+  <p id="installHint"></p>
+  <a id="home" href="./?install=1">勤怠アプリを開く</a>
+  <small>この招待ページは追加しないでください。LINEなどのアプリ内で開いた場合は、勤怠画面をSafariまたはChromeで開き直してください。</small>
+</div>
 <p role="alert" id="error"></p>
 <button id="refresh" type="button" hidden>申請状況を更新</button>
 </section>
-<small>このリンクは本人専用です。登録が完了するまで同じブラウザでお開きください。別の端末に変更する場合は管理者にご相談ください。</small>
+<small id="inviteNote">このリンクは本人専用です。登録が完了するまで同じブラウザでお開きください。別の端末に変更する場合は管理者にご相談ください。</small>
 </main>
 </body>
 </html>

@@ -100,62 +100,30 @@ try {
 // 重複防止: 端末が応答を受け取れず再送してきた場合、同じ打刻は登録しない。
 //   1) 端末が付けたID(client_id)が同じ
 //   2) 旧バージョンの端末向け: 同じ人・同じ種別・同じ秒の打刻
-$hasClientIdColumn = true;
-try {
-    $dupe = null;
+$existing = static function () use ($pdo, $loginId, $clientId, $type, $recordedAt) {
+    $cols = 'id, address, lat, lng, location_mismatch, sheet_synced';
     if ($clientId !== null) {
-        try {
-            $stmt = $pdo->prepare('SELECT id, address, lat, lng, location_mismatch FROM attendance_records WHERE login_id = :l AND client_id = :c LIMIT 1');
-            $stmt->execute(['l' => $loginId, 'c' => $clientId]);
-            $dupe = $stmt->fetch();
-        } catch (Throwable $e) {
-            $hasClientIdColumn = false; // DB更新(client_id列の追加)がまだの環境
-        }
+        $stmt = $pdo->prepare("SELECT $cols FROM attendance_records WHERE login_id=? AND client_id=? LIMIT 1");
+        $stmt->execute([$loginId, $clientId]);
+        $row = $stmt->fetch();
+        if ($row) return $row;
     }
-    if (!$dupe) {
-        $stmt = $pdo->prepare('SELECT id, address, lat, lng, location_mismatch FROM attendance_records WHERE login_id = :l AND type = :t AND recorded_at = :r AND deleted_at IS NULL LIMIT 1');
-        $stmt->execute(['l' => $loginId, 't' => $type, 'r' => $recordedAt]);
-        $dupe = $stmt->fetch();
-    }
-    if ($dupe) {
-        respond(200, [
-            'ok' => true,
-            'id' => (int)$dupe['id'],
-            'duplicate' => true,
-            'sheet_synced' => true,
-            'address' => $dupe['address'],
-            'maps_url' => ($dupe['lat'] !== null && $dupe['lng'] !== null) ? maps_link((float)$dupe['lat'], (float)$dupe['lng']) : null,
-            'location_mismatch' => (int)$dupe['location_mismatch'] === 1,
-        ]);
-    }
+    $stmt = $pdo->prepare("SELECT $cols FROM attendance_records WHERE login_id=? AND type=? AND recorded_at=? AND deleted_at IS NULL LIMIT 1");
+    $stmt->execute([$loginId, $type, $recordedAt]);
+    return $stmt->fetch();
+};
+$duplicate = static function (array $row): void {
+    respond(200, [
+        'ok'=>true, 'id'=>(int)$row['id'], 'duplicate'=>true,
+        'sheet_synced'=>(bool)$row['sheet_synced'], 'address'=>$row['address'],
+        'maps_url'=>($row['lat'] !== null && $row['lng'] !== null) ? maps_link((float)$row['lat'], (float)$row['lng']) : null,
+        'location_mismatch'=>(bool)$row['location_mismatch'],
+    ]);
+};
+try {
+    if ($prior = $existing()) $duplicate($prior);
 } catch (Throwable $e) {
-    error_log('attendance save.php dedupe check error: ' . $e->getMessage());
-    // 重複チェックに失敗しても登録自体は続行する(client_id 列が無い旧DB等)
-}
-
-$photoPath = null;
-$photoUrl = null;
-if (is_string($photoDataUrl) && strncmp($photoDataUrl, 'data:image/', 11) === 0) {
-    if (strlen($photoDataUrl) > 4_000_000) {
-        respond(400, ['ok' => false, 'error' => 'photo too large']);
-    }
-    [, $b64] = explode(',', $photoDataUrl, 2) + [1 => ''];
-    $binary = base64_decode($b64, true);
-    if ($binary === false) {
-        respond(400, ['ok' => false, 'error' => 'invalid photo data']);
-    }
-
-    $subdir = date('Y/m');
-    $dir = rtrim($config['uploads_dir'], '/') . '/' . $subdir;
-    if (!is_dir($dir) && !mkdir($dir, 0755, true) && !is_dir($dir)) {
-        respond(500, ['ok' => false, 'error' => 'failed to create upload dir']);
-    }
-    $filename = $type . '_' . date('YmdHis') . '_' . bin2hex(random_bytes(4)) . '.jpg';
-    $fullPath = $dir . '/' . $filename;
-    file_put_contents($fullPath, $binary);
-
-    $photoPath = $subdir . '/' . $filename;
-    $photoUrl = rtrim($config['uploads_url_base'], '/') . '/' . $subdir . '/' . $filename;
+    respond(503, ['ok'=>false, 'error'=>'重複確認に失敗しました。未送信のまま再試行します。']);
 }
 
 $address = null;
@@ -188,10 +156,47 @@ if (
     $locationMismatch = $distance > $locationMismatchThresholdM;
 }
 
+// 外部通信はロックの外。スタッフ単位で重複確認とINSERTだけを直列化する。
 try {
-    if (!$hasClientIdColumn) {
-        $clientId = null;
+    $pdo->beginTransaction();
+    $lock = $pdo->prepare('SELECT id FROM staff_accounts WHERE login_id=? AND is_active=1 FOR UPDATE');
+    $lock->execute([$loginId]);
+    if (!$lock->fetchColumn()) {
+        $pdo->rollBack();
+        respond(401, ['ok'=>false, 'error'=>'再ログインしてください']);
     }
+    if ($prior = $existing()) {
+        $pdo->rollBack();
+        $duplicate($prior);
+    }
+
+    $photoPath = null;
+    $photoUrl = null;
+    if (is_string($photoDataUrl) && strncmp($photoDataUrl, 'data:image/', 11) === 0) {
+        if (strlen($photoDataUrl) > 4_000_000) {
+            respond(400, ['ok' => false, 'error' => 'photo too large']);
+        }
+        [, $b64] = explode(',', $photoDataUrl, 2) + [1 => ''];
+        $binary = base64_decode($b64, true);
+        if ($binary === false) {
+            respond(400, ['ok' => false, 'error' => 'invalid photo data']);
+        }
+
+        $subdir = date('Y/m');
+        $dir = rtrim($config['uploads_dir'], '/') . '/' . $subdir;
+        if (!is_dir($dir) && !mkdir($dir, 0755, true) && !is_dir($dir)) {
+            respond(500, ['ok' => false, 'error' => 'failed to create upload dir']);
+        }
+        $filename = $type . '_' . date('YmdHis') . '_' . bin2hex(random_bytes(4)) . '.jpg';
+        $fullPath = $dir . '/' . $filename;
+        if (file_put_contents($fullPath, $binary) !== strlen($binary)) {
+            throw new RuntimeException('photo write failed');
+        }
+
+        $photoPath = $subdir . '/' . $filename;
+        $photoUrl = rtrim($config['uploads_url_base'], '/') . '/' . $subdir . '/' . $filename;
+    }
+
     $params = [
         'login_id' => $loginId,
         'staff_name' => $staffName,
@@ -208,35 +213,24 @@ try {
         'photo_path' => $photoPath,
         'location_mismatch' => $locationMismatch ? 1 : 0,
     ];
-    // 後から追加した列(DB更新がまだの環境では無い可能性がある)。失敗したら外して登録し直す
-    $optional = [];
-    if ($hasClientIdColumn) {
-        $optional['client_id'] = $clientId;
-    }
-    $optional['rules_confirmed'] = $rulesConfirmed;
-
-    $insert = static function (PDO $pdo, array $base, array $opt): void {
-        $all = $base + $opt;
-        $cols = array_keys($all);
-        $sql = 'INSERT INTO attendance_records (' . implode(', ', $cols) . ') VALUES (:' . implode(', :', $cols) . ')';
-        $pdo->prepare($sql)->execute($all);
-    };
-    try {
-        $insert($pdo, $params, $optional);
-    } catch (Throwable $e) {
-        if (count($optional) === 0) {
-            throw $e;
-        }
-        try {
-            $insert($pdo, $params, array_intersect_key($optional, ['client_id' => 1]));
-        } catch (Throwable $e2) {
-            $insert($pdo, $params, []);
-        }
-    }
+    $params['client_id'] = $clientId;
+    $params['rules_confirmed'] = $rulesConfirmed;
+    $cols = array_keys($params);
+    $sql = 'INSERT INTO attendance_records (' . implode(', ', $cols) . ') VALUES (:' . implode(', :', $cols) . ')';
+    $pdo->prepare($sql)->execute($params);
     $id = (int)$pdo->lastInsertId();
+    $pdo->commit();
 } catch (Throwable $e) {
-    error_log('attendance save.php DB error: ' . $e->getMessage());
-    respond(500, ['ok' => false, 'error' => 'db error']);
+    if ($pdo->inTransaction()) {
+        $pdo->rollBack();
+        if (isset($fullPath) && is_file($fullPath)) @unlink($fullPath);
+    }
+    // 同時挿入の競合を成功扱いにするのは、原記録の存在を確認できた場合だけ。
+    if ($e instanceof PDOException && (int)($e->errorInfo[1] ?? 0) === 1062) {
+        if ($prior = $existing()) $duplicate($prior);
+    }
+    error_log('attendance save failed: ' . $e->getCode());
+    respond(503, ['ok'=>false, 'error'=>'打刻を保存できませんでした。自動で再送します。']);
 }
 
 // recorded_at は UTC で保存しているので、人が読む場所(シート・メール)では日本時間に直す

@@ -175,11 +175,14 @@ if ($method === 'POST') {
             respond(400, ['ok' => false, 'error' => 'invalid id']);
         }
         $password = generate_temp_password();
+        $pdo->beginTransaction();
         $stmt = $pdo->prepare('UPDATE staff_accounts SET password_hash = :hash WHERE id = :id');
         $stmt->execute(['hash' => password_hash($password, PASSWORD_BCRYPT), 'id' => $id]);
         if ($stmt->rowCount() === 0) {
             respond(404, ['ok' => false, 'error' => 'account not found']);
         }
+        $pdo->prepare('DELETE FROM staff_sessions WHERE account_id=?')->execute([$id]);
+        $pdo->commit();
         audit_log('password_reset', ['id' => $id]);
         respond(200, ['ok' => true, 'password' => $password]);
     }
@@ -190,8 +193,13 @@ if ($method === 'POST') {
         if ($id <= 0) {
             respond(400, ['ok' => false, 'error' => 'invalid id']);
         }
+        $pdo->beginTransaction();
         $stmt = $pdo->prepare('UPDATE staff_accounts SET is_active = :active WHERE id = :id');
         $stmt->execute(['active' => $isActive, 'id' => $id]);
+        if (!$isActive) {
+            $pdo->prepare('DELETE FROM staff_sessions WHERE account_id=?')->execute([$id]);
+        }
+        $pdo->commit();
         audit_log('account_set_active', ['id' => $id, 'is_active' => $isActive]);
         respond(200, ['ok' => true]);
     }

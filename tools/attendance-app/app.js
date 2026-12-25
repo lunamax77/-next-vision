@@ -1,5 +1,5 @@
 (() => {
-const APP_VERSION = "2.0.2";
+const APP_VERSION = "2.1.0";
 
 // 旧HTMLが版なしの app.js を読み込んだ場合、新画面の要素に触れる前に更新する。
 // 旧Service Workerも初めてのクエリはネットワークから取得する。
@@ -31,7 +31,7 @@ if (!document.querySelector(`script[src="app.js?v=${APP_VERSION}"]`) || !documen
 const STORAGE_KEY = "attendance-app-entries";
 const SESSION_KEY = "attendance-app-session";
 const LAST_LOGIN_ID_KEY = "attendance-app-last-login-id";
-const LAST_LOGIN_PW_KEY = "attendance-app-last-login-pw";
+const LEGACY_PW_KEY = "attendance-app-last-login-pw";
 const SESSION_MAX_AGE_MS = 24 * 60 * 60 * 1000; // ログイン後24時間で自動ログアウト
 
 const CONFIG = window.ATTENDANCE_CONFIG || { API_URL: "", APP_TOKEN: "" };
@@ -41,6 +41,37 @@ function apiUrl(name) {
 }
 
 const $ = (id) => document.getElementById(id);
+
+// 招待情報を含まない勤怠トップだけをホーム画面に追加する。
+function showInstallHelp() {
+  const url = new URL(location.href);
+  if (url.searchParams.get("install") !== "1") return;
+  url.searchParams.delete("install");
+  history.replaceState(null, "", url);
+  if (navigator.standalone || matchMedia("(display-mode: standalone)").matches) return;
+  const help = $("installHelp");
+  const install = $("installNow");
+  help.hidden = false;
+  const ua = navigator.userAgent;
+  const ios = /iPhone|iPad|iPod/.test(ua) || (navigator.platform === "MacIntel" && navigator.maxTouchPoints > 1);
+  $("installSteps").textContent = ios
+    ? "Safariの「共有」→「ホーム画面に追加」→「追加」。表示される場合は「Webアプリとして開く」をオンにします。"
+    : /Android/.test(ua)
+    ? "Chromeの︙から「ホーム画面に追加」または「インストールしてショートカットを作成」を選び、「インストール」を押します。"
+    : "ブラウザのメニューからインストールできます。スマホではSafariの共有、またはChromeのメニューからホーム画面に追加してください。";
+  $("installLater").onclick = () => { help.hidden = true; };
+  window.addEventListener("appinstalled", () => { help.hidden = true; });
+  window.addEventListener("beforeinstallprompt", event => {
+    event.preventDefault();
+    install.hidden = false;
+    install.onclick = async () => {
+      install.hidden = true;
+      await event.prompt();
+      if ((await event.userChoice).outcome === "accepted") help.hidden = true;
+    };
+  });
+}
+try { showInstallHelp(); } catch { /* 案内が使えない端末でもログインは可能 */ }
 
 // ---- 要素 ----
 const statusEl = $("status");
@@ -130,7 +161,7 @@ setInterval(tickClock, 1000);
 function prefillLoginForm() {
   try {
     loginIdInput.value = localStorage.getItem(LAST_LOGIN_ID_KEY) || "";
-    loginPasswordInput.value = localStorage.getItem(LAST_LOGIN_PW_KEY) || "";
+    loginPasswordInput.value = "";
   } catch {}
 }
 
@@ -148,11 +179,12 @@ function isSessionExpired(s) {
   return Date.now() - s.logged_in_at > SESSION_MAX_AGE_MS;
 }
 
-function expireSession() {
-  localStorage.removeItem(SESSION_KEY);
+function expireSession(message = "ログインから24時間経過したため、再度ログインしてください") {
+  const current = loadSession();
+  if (!current || !session || current.logged_in_at === session.logged_in_at) localStorage.removeItem(SESSION_KEY);
   applySession(null);
   prefillLoginForm();
-  loginError.textContent = "ログインから24時間経過したため、再度ログインしてください";
+  loginError.textContent = message;
   loginError.classList.add("is-error");
 }
 
@@ -161,6 +193,16 @@ function checkSessionExpiry() {
 }
 
 function applySession(s) {
+  if (!s || s.login_id !== session?.login_id) {
+    monthRecords = [];
+    monthOffset = 0;
+    corrTarget = null;
+    renderHistory([]);
+    cameraRequest++;
+    extraNext.disabled = false;
+    pendingLocation = pendingExtra = null;
+    if (stream) closeCamera();
+  }
   session = s;
   if (session) {
     loginBox.hidden = true;
@@ -252,8 +294,7 @@ function saveEntries(entries) {
           return;
         } catch {}
       }
-      entries.forEach((e) => { e.photo = null; });
-      try { write(); } catch {}
+      throw new Error("保存容量が不足しています。未送信の打刻を送信してからお試しください");
     }
   }
 }
@@ -262,6 +303,7 @@ function saveEntries(entries) {
 function pruneOldEntries() {
   const now = new Date();
   const entries = loadEntries().filter((e) => {
+    if (!e.synced) return true;
     const d = new Date(e.time);
     return d.getFullYear() === now.getFullYear() && d.getMonth() === now.getMonth();
   });
@@ -546,12 +588,12 @@ $("corrSubmit").addEventListener("click", async () => {
   $("corrSubmit").disabled = true;
   st.textContent = "";
   try {
-    const res = await fetch(apiUrl("corrections.php"), {
+    const res = await staffFetch(apiUrl("corrections.php"), {
       method: "POST",
       headers: { "Content-Type": "application/json", "X-App-Token": CONFIG.APP_TOKEN || "" },
       body: JSON.stringify(body),
     });
-    const data = await res.json().catch(() => ({}));
+    const data = res.data;
     if (!res.ok || !data.ok) throw new Error(data.error || "HTTP " + res.status);
     showScreen("screenRecords");
     setStatus("");
@@ -570,9 +612,9 @@ async function loadMonthRecords() {
     const vm = viewedMonth();
     const monthParam = `${vm.getFullYear()}-${String(vm.getMonth() + 1).padStart(2, "0")}`;
     const url = apiUrl("records.php") + "?login_id=" + encodeURIComponent(session.login_id) + "&month=" + monthParam;
-    const res = await fetch(url, { headers: { "X-App-Token": CONFIG.APP_TOKEN || "" } });
-    const data = await res.json();
-    if (res.ok && data.ok && data.month === monthParam) {
+    const res = await staffFetch(url, { headers: { "X-App-Token": CONFIG.APP_TOKEN || "" } });
+    const data = res.data;
+    if (res.ok && data.ok && data.month === monthParam && vm.toDateString() === viewedMonth().toDateString()) {
       monthRecords = data.records || [];
       renderTodayLog();
       if (monthOffset === 0) renderTodayList();
@@ -602,21 +644,15 @@ async function refreshProfile() {
   if (!session || !CONFIG.API_URL) return;
   try {
     const url = apiUrl("profile.php") + "?login_id=" + encodeURIComponent(session.login_id);
-    const res = await fetch(url, { headers: { "X-App-Token": CONFIG.APP_TOKEN || "" } });
-    const data = await res.json();
-    if (res.status === 401) {
-      localStorage.removeItem(SESSION_KEY);
-      applySession(null);
-      loginError.textContent = data.error || "アカウントが無効です";
-      loginError.classList.add("is-error");
-      return;
-    }
+    const res = await staffFetch(url, { headers: { "X-App-Token": CONFIG.APP_TOKEN || "" } });
+    const data = res.data;
     if (res.ok && data.ok) {
       const updated = {
         login_id: data.login_id,
         display_name: data.display_name,
         nearest_station: data.nearest_station || "",
         logged_in_at: session.logged_in_at,
+        server_session: session.server_session,
       };
       localStorage.setItem(SESSION_KEY, JSON.stringify(updated));
       session = updated;
@@ -650,22 +686,11 @@ loginBtn.addEventListener("click", async () => {
 
   loginBtn.disabled = true;
   try {
-    const res = await fetch(apiUrl("login.php"), {
-      method: "POST",
-      headers: { "Content-Type": "application/json", "X-App-Token": CONFIG.APP_TOKEN || "" },
-      body: JSON.stringify({ login_id: loginId, password }),
-    });
-    const data = await res.json();
-    if (!res.ok || !data.ok) throw new Error(data.error || "ログインに失敗しました");
-    const newSession = {
-      login_id: data.login_id,
-      display_name: data.display_name,
-      nearest_station: data.nearest_station || "",
-      logged_in_at: Date.now(),
-    };
+    const newSession = await authenticate(loginId, password);
+    loginPasswordInput.value = "";
+    localStorage.removeItem(LOGOUT_PENDING);
     localStorage.setItem(SESSION_KEY, JSON.stringify(newSession));
     localStorage.setItem(LAST_LOGIN_ID_KEY, newSession.login_id);
-    localStorage.setItem(LAST_LOGIN_PW_KEY, password);
     applySession(newSession);
   } catch (err) {
     loginError.textContent = err.message;
@@ -675,10 +700,73 @@ loginBtn.addEventListener("click", async () => {
   }
 });
 
-logoutBtn.addEventListener("click", () => {
+async function staffFetch(url, options) {
+  const owner = session;
+  if (!owner) throw new Error("再ログインしてください");
+  const res = await fetch(url, { ...options, credentials: "same-origin", cache: "no-store" });
+  if (session?.login_id !== owner.login_id || session.logged_in_at !== owner.logged_in_at) {
+    throw new Error("ログイン状態が変わりました");
+  }
+  if (res.status === 401) {
+    const msg = "再ログインしてください。未送信の打刻は同じIDでログインすると再送します。";
+    expireSession(msg);
+    throw new Error(msg);
+  }
+  const data = await res.json();
+  if (session?.login_id !== owner.login_id || session.logged_in_at !== owner.logged_in_at) {
+    throw new Error("ログイン状態が変わりました");
+  }
+  return { ok: res.ok, status: res.status, data };
+}
+
+async function authenticate(loginId, password, startedAt = Date.now()) {
+  if (new URL(apiUrl("login.php"), location.href).origin !== location.origin) throw new Error("接続先を確認してください。");
+  const res = await fetch(apiUrl("login.php"), {
+    method: "POST", credentials: "same-origin", cache: "no-store",
+    headers: {"Content-Type":"application/json","X-App-Token":CONFIG.APP_TOKEN || "", "X-Attendance-Client":"2"},
+    body: JSON.stringify({login_id:loginId, password,
+      remaining_seconds:Math.ceil((startedAt + SESSION_MAX_AGE_MS - Date.now())/1000)})
+  });
+  const data = await res.json();
+  if (!res.ok || !data.ok || !data.authenticated) {
+    const error = new Error(data.error || "アプリを更新して、再度ログインしてください。");
+    error.status = res.status;
+    throw error;
+  }
+  return {login_id:data.login_id, display_name:data.display_name, nearest_station:data.nearest_station || "",
+    logged_in_at:startedAt, server_session:true};
+}
+
+const LOGOUT_PENDING = "attendance-app-logout-pending";
+async function finishLogout() {
+  if (!localStorage.getItem(LOGOUT_PENDING) || loadSession()) return;
+  try {
+    const r = await fetch(apiUrl("logout.php"), {method:"POST", credentials:"same-origin", cache:"no-store",
+      headers:{"X-App-Token":CONFIG.APP_TOKEN || ""}});
+    if (r.ok) localStorage.removeItem(LOGOUT_PENDING);
+  } catch {}
+}
+logoutBtn.addEventListener("click", async () => {
+  localStorage.setItem(LOGOUT_PENDING, "1");
   localStorage.removeItem(SESSION_KEY);
   applySession(null);
   prefillLoginForm();
+  loginBtn.disabled = true;
+  try { await finishLogout(); } finally { loginBtn.disabled = false; }
+});
+window.addEventListener("online", finishLogout);
+window.addEventListener("storage", event => {
+  if (event.key === LEGACY_PW_KEY && event.newValue) localStorage.removeItem(LEGACY_PW_KEY);
+  if (event.key === STORAGE_KEY && session) {
+    renderTodayList();
+    updateSyncState();
+  }
+  if (event.key !== SESSION_KEY) return;
+  const saved = loadSession();
+  if (!saved || saved.login_id !== session?.login_id || saved.logged_in_at !== session?.logged_in_at) {
+    applySession(saved && saved.server_session && !isSessionExpired(saved) ? saved : null);
+    if (!session) prefillLoginForm();
+  }
 });
 
 // ---- 位置情報 ----
@@ -741,8 +829,8 @@ async function loadHistory() {
   if (!CONFIG.API_URL || !session) return;
   try {
     const url = apiUrl("history.php") + "?login_id=" + encodeURIComponent(session.login_id);
-    const res = await fetch(url, { headers: { "X-App-Token": CONFIG.APP_TOKEN || "" } });
-    const data = await res.json();
+    const res = await staffFetch(url, { headers: { "X-App-Token": CONFIG.APP_TOKEN || "" } });
+    const data = res.data;
     if (res.ok && data.ok) renderHistory(data.history || []);
   } catch {
     // 履歴が取れなくても入力自体は可能なので無視
@@ -858,6 +946,7 @@ extraNext.addEventListener("click", () => {
 });
 
 // ---- カメラ(2/2) ----
+let cameraRequest = 0;
 async function openCamera(type, label, extra) {
   if (!session) {
     setStatus("ログインしてください", true);
@@ -874,7 +963,9 @@ async function openCamera(type, label, extra) {
   };
   extraNext.disabled = true;
   setBusy(`${label}: 位置情報を取得中...`, false);
+  const request = ++cameraRequest;
   const location = await getLocation();
+  if (request !== cameraRequest) return;
   extraNext.disabled = false;
   if (!location) {
     setBusy("位置情報を取得できませんでした。端末の設定で位置情報を許可してから再度お試しください。", true);
@@ -884,7 +975,13 @@ async function openCamera(type, label, extra) {
   setBusy("", false);
 
   try {
-    stream = await navigator.mediaDevices.getUserMedia({ video: { facingMode: "user" }, audio: false });
+    const capture = await navigator.mediaDevices.getUserMedia({ video: { facingMode: "user" }, audio: false });
+    if (request !== cameraRequest) {
+      capture.getTracks().forEach(t => t.stop());
+      return;
+    }
+    if (stream) closeCamera();
+    stream = capture;
     video.srcObject = stream;
     camTitle.textContent = `${SHORT_LABEL[type]}の撮影`;
     modal.classList.add("open");
@@ -972,7 +1069,19 @@ function addEntry(type, label, location, photo, extra) {
 let syncing = false;
 const inFlight = new Set(); // 送信中の記録(同じ記録を同時に二重送信しないため)
 
+// 同一端末の複数タブが同時に復帰しても、先行タブの送信結果を見てから判断する。
 async function syncEntry(entry) {
+  const key = entryKey(entry);
+  const run = async () => {
+    if (session?.login_id !== entry.loginId) return false;
+    const latest = loadEntries().find(e => e.loginId === entry.loginId && entryKey(e) === key);
+    if (!latest || latest.synced) { updateSyncState(); return true; }
+    return sendEntry(latest);
+  };
+  return navigator.locks?.request ? navigator.locks.request("attendance-send:" + entry.loginId + ":" + key, run) : run();
+}
+
+async function sendEntry(entry) {
   if (!CONFIG.API_URL) return false;
   const key = entryKey(entry);
   if (inFlight.has(key)) return false;
@@ -980,7 +1089,7 @@ async function syncEntry(entry) {
   updateSyncState();
 
   try {
-    const res = await fetch(CONFIG.API_URL, {
+    const res = await staffFetch(CONFIG.API_URL, {
       method: "POST",
       headers: { "Content-Type": "application/json", "X-App-Token": CONFIG.APP_TOKEN || "" },
       body: JSON.stringify({
@@ -999,16 +1108,11 @@ async function syncEntry(entry) {
         client_id: entry.clientId || null,
       }),
     });
-    let data = null;
-    try {
-      data = await res.json();
-    } catch {
-      throw new Error("HTTP " + res.status + "(サーバーの応答が不正)");
-    }
+    const data = res.data;
     if (!res.ok || !data.ok) throw new Error(data.error || "HTTP " + res.status);
 
     const entries = loadEntries();
-    const target = entries.find((e) => entryKey(e) === key);
+    const target = entries.find((e) => e.loginId === entry.loginId && entryKey(e) === key);
     if (target) {
       target.synced = true;
       target.address = data.address || null;
@@ -1023,8 +1127,8 @@ async function syncEntry(entry) {
   } catch (err) {
     const reason = err && err.message ? err.message : "通信エラー";
     const entries = loadEntries();
-    const target = entries.find((e) => entryKey(e) === key);
-    if (target) {
+    const target = entries.find((e) => e.loginId === entry.loginId && entryKey(e) === key);
+    if (target && !target.synced) {
       target.lastError = reason;
       saveEntries(entries);
     }
@@ -1084,16 +1188,41 @@ camShot.addEventListener("click", takeShot);
 camCancel.addEventListener("click", closeCamera);
 
 // ---- 起動 ----
-{
+async function boot() {
   const saved = loadSession();
+  let legacyPassword = null;
+  try {
+    // 旧画面が保管していた値は次回起動時に削除。有効期限内・同一IDの場合のみ一度だけ移行に利用。
+    if (saved && !saved.server_session && !isSessionExpired(saved) &&
+        saved.login_id === localStorage.getItem(LAST_LOGIN_ID_KEY)) {
+      legacyPassword = localStorage.getItem(LEGACY_PW_KEY);
+    }
+    localStorage.removeItem(LEGACY_PW_KEY);
+  } catch {}
   if (saved && isSessionExpired(saved)) {
     expireSession();
-  } else {
-    applySession(saved);
+  } else if (saved) {
+    let current = saved;
+    if (legacyPassword && navigator.onLine && CONFIG.API_URL) {
+      try {
+        current = await authenticate(saved.login_id, legacyPassword, saved.logged_in_at);
+        if (!loadSession()) { await finishLogout(); return; }
+        localStorage.setItem(SESSION_KEY, JSON.stringify(current));
+      } catch (err) {
+        if (err.status === 401) { expireSession("本人確認のため再ログインしてください。"); return; }
+      } finally { legacyPassword = null; }
+    }
+    applySession(current);
     refreshProfile();
+  } else {
+    applySession(null);
+    prefillLoginForm();
+    await finishLogout();
   }
 }
-if (!session) prefillLoginForm();
-// 読み込み中に入力した内容を初期化処理で上書きしない。
-loginIdInput.disabled = loginPasswordInput.disabled = loginBtn.disabled = false;
+boot().catch(() => {
+  loginError.textContent = "端末の保存設定を確認して、再度ログインしてください。";
+}).finally(() => {
+  loginIdInput.disabled = loginPasswordInput.disabled = loginBtn.disabled = false;
+});
 })();

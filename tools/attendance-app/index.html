@@ -308,6 +308,15 @@
     </div>
   </div>
 
+  <aside id="installHelp" hidden aria-labelledby="installTitle" style="padding:16px 18px;margin:10px 0 18px;border-radius:14px;background:var(--primary-soft,#e1f2ec);color:var(--text)">
+    <strong id="installTitle">勤怠確認をホーム画面に追加</strong>
+    <p id="installSteps" style="font-size:14px;line-height:1.7;margin:8px 0"></p>
+    <div style="display:flex;gap:10px;flex-wrap:wrap">
+      <button type="button" class="btn" id="installNow" hidden>インストール</button>
+      <button type="button" class="btn secondary" id="installLater">案内を閉じる</button>
+    </div>
+  </aside>
+
   <!-- ログイン -->
   <div class="login-card" id="loginBox">
     <h2>ログイン</h2>
@@ -595,7 +604,7 @@
     navigator.serviceWorker.register("sw.js", { updateViaCache: "none" }).catch(() => {});
   }
 </script>
-<script src="config.js?v=2.0.2"></script>
-<script src="app.js?v=2.0.2" onerror="document.getElementById('loginError').textContent='読み込めませんでした。通信を確認して画面を再読み込みしてください。'"></script>
+<script src="config.js?v=2.1.0"></script>
+<script src="app.js?v=2.1.0" onerror="document.getElementById('loginError').textContent='読み込めませんでした。通信を確認して画面を再読み込みしてください。'"></script>
 </body>
 </html>

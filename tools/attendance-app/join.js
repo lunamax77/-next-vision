@@ -44,7 +44,13 @@
     el("setup").hidden = s !== "approved";
     el("account").hidden = !data.login_id;
     el("login").textContent = data.login_id || "";
-    el("home").hidden = s !== "done";
+    el("installGuide").hidden = s !== "done";
+    el("inviteNote").hidden = s === "done";
+    const ios = /iPhone|iPad|iPod/.test(navigator.userAgent) ||
+      (navigator.platform === "MacIntel" && navigator.maxTouchPoints > 1);
+    el("installHint").textContent = ios ? "iPhone・iPadは、次の画面でSafariの共有から「ホーム画面に追加」を選びます。" :
+      /Android/.test(navigator.userAgent) ? "Androidは、次の画面でChromeのメニューから「アプリをインストール」または「ホーム画面に追加」を選びます。" :
+      "スマホのSafariまたはChromeで勤怠画面を開くと、ホーム画面から起動できます。";
     el("refresh").hidden = s !== "pending";
     if (edit) {
       revision = data.revision;
