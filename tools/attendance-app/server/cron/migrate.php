@@ -22,7 +22,7 @@ if (!is_readable($configPath)) {
 $config = require $configPath;
 if (!$isCli) {
     $expected = (string)($config['deploy_token'] ?? '');
-    $given = (string)($_GET['token'] ?? '');
+    $given = (string)($_SERVER['HTTP_X_DEPLOY_TOKEN'] ?? $_GET['token'] ?? '');
     if ($expected === '' || !hash_equals($expected, $given)) {
         http_response_code(401);
         echo "invalid token\n";
@@ -38,6 +38,28 @@ $log = static function (string $line): void {
 
 try {
     $pdo = attendance_db($config);
+    // 本番でテスト打刻せずに保存の前提条件を点検する。DBの変更は行わない。
+    if (!$isCli && ($_GET['verify'] ?? '') === '1') {
+        header('Cache-Control: no-store');
+        $pdo->query('SELECT login_id, client_id, type, recorded_at, location_mismatch, sheet_synced,
+            rules_confirmed, deleted_at FROM attendance_records LIMIT 0');
+        $pdo->query('SELECT token_hash, account_id, expires_at FROM staff_sessions LIMIT 0');
+        $keys = $pdo->query("SHOW INDEX FROM attendance_records WHERE Key_name='uniq_login_client'")->fetchAll();
+        $unique = [];
+        foreach ($keys as $part) {
+            if (!(int)$part['Non_unique']) $unique[(int)$part['Seq_in_index']] = $part['Column_name'];
+        }
+        ksort($unique);
+        if (array_values($unique) !== ['login_id', 'client_id']) {
+            throw new RuntimeException('missing unique login and client ID index');
+        }
+        if ($pdo->query("SHOW COLUMNS FROM staff_accounts LIKE 'password_plain'")->fetch()
+            && $pdo->query("SELECT COUNT(*) FROM staff_accounts WHERE password_plain IS NOT NULL")->fetchColumn()) {
+            throw new RuntimeException('legacy password cleanup incomplete');
+        }
+        echo "verified: staff sessions, unique login/client ID, no stored plaintext staff passwords\n";
+        exit;
+    }
     $pdo->exec('CREATE TABLE IF NOT EXISTS schema_migrations (
         filename VARCHAR(200) NOT NULL,
         applied_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP,
