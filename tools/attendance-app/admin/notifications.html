@@ -13,6 +13,49 @@
   </div>
 
   <div class="card card-pad" style="margin-bottom:16px">
+    <h2 style="margin:0 0 6px;font-size:16px">グループ別の起床・出勤報告</h2>
+    <p class="note">毎日 9:00〜12:00、30分ごとに当日0時からの累計を配信します。送信受付はメールサーバーへの引き渡しを示します。</p>
+    <p id="groupDestination" class="note"></p>
+    <div id="groupTimes" style="display:flex;gap:8px;flex-wrap:wrap;margin:14px 0" aria-live="polite"></div>
+    <button type="button" class="btn secondary" id="groupRefresh">本日の状況を更新</button>
+    <details style="margin-top:14px"><summary style="cursor:pointer">本文プレビュー（現在の記録で再集計・正午まで）</summary>
+      <pre id="groupBody" style="font:inherit;white-space:pre-wrap;overflow-wrap:anywhere"></pre>
+    </details>
+  </div>
+  <script>
+  (() => {
+    const byId = id => document.getElementById(id);
+    const refresh = byId("groupRefresh");
+    const labels = {sent:"送信受付", failed:"送信失敗", sending:"処理中", waiting:"予定", missing:"履歴なし"};
+    async function loadReport() {
+      refresh.disabled = true;
+      try {
+        const r = await fetch("../server/admin_api/group_report.php", {cache:"no-store"});
+        const data = await r.json();
+        if (!r.ok || !data.ok) throw new Error();
+        byId("groupDestination").textContent = "配信先　" + data.to;
+        byId("groupBody").textContent = data.preview;
+        byId("groupTimes").textContent = "";
+        for (const [time, row] of Object.entries(data.slots)) {
+          const item = document.createElement("div");
+          item.style.cssText = "border:1px solid #d4e4df;border-radius:9px;padding:10px;flex:1;min-width:110px;white-space:pre-line;font-size:13px;line-height:1.7";
+          if (row.status === "sent") item.style.background = "#eaf7f2";
+          if (row.status === "failed") item.style.color = "#ae3030";
+          item.textContent = time + "　" + labels[row.status] +
+            (row.status === "sent" ? "\n起床 " + row.wakeup_count + "／出勤 " + row.checkin_count : "");
+          byId("groupTimes").appendChild(item);
+        }
+      } catch (e) {
+        byId("groupTimes").textContent = "配信状況を取得できませんでした。";
+        byId("groupBody").textContent = "";
+      } finally { refresh.disabled = false; }
+    }
+    refresh.addEventListener("click", loadReport);
+    loadReport();
+  })();
+  </script>
+
+  <div class="card card-pad" style="margin-bottom:16px">
     <h2 style="margin:0 0 6px;font-size:16px">エリア別メール通知</h2>
     <p class="note">スタッフに設定した「エリア」ごとに、打刻があったときメールを送る宛先を登録します。エリアが未設定のスタッフは通知されません。</p>
     <div class="form-grid">

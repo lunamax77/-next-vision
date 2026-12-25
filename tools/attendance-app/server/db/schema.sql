@@ -84,3 +84,12 @@ CREATE TABLE IF NOT EXISTS correction_requests (
   KEY idx_login_status (login_id, status),
   KEY idx_status (status, created_at)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;
+
+CREATE TABLE IF NOT EXISTS group_report_delivery (
+  slot_jst DATETIME NOT NULL,
+  status VARCHAR(12) NOT NULL,
+  wakeup_count INT UNSIGNED NULL,
+  checkin_count INT UNSIGNED NULL,
+  updated_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
+  PRIMARY KEY (slot_jst)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;
