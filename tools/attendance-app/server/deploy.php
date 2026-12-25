@@ -6,7 +6,7 @@
  * 海外IP制限で届かないため、サーバーが自分で取りに行く。
  *
  * 実行方法:
- *   - CRON(推奨・5分おき): php /virtual/dcreation/public_html/attendance/server/deploy.php
+ *   - CRON(毎時): php /virtual/dcreation/public_html/attendance/server/deploy.php
  *   - ブラウザから手動:   https://<domain>/attendance/server/deploy.php?token=<deploy_token>
  *       ?force=1 を付けると変更が無くても再展開する
  *
@@ -21,6 +21,7 @@ declare(strict_types=1);
 $isCli = PHP_SAPI === 'cli';
 if (!$isCli) {
     header('Content-Type: text/plain; charset=utf-8');
+    header('Cache-Control: no-store');
 }
 
 function out(string $line): void
@@ -93,16 +94,23 @@ function http_get(string $url, array $headers = [], ?string $saveTo = null): arr
     return [$status, $body, $err];
 }
 
+// 毎時CRONと手動配置の競合を防ぐ。既存の管理ファイルをロックし、終了時に解放する。
+$state = fopen($shaFile, 'c+');
+if (!$state || !flock($state, LOCK_EX | LOCK_NB)) {
+    fail('deployment unavailable or already in progress', 409);
+}
+$current = trim((string)stream_get_contents($state));
+
 // 1. 最新コミットIDを取得
 [$status, $sha, $err] = http_get(
     sprintf('https://api.github.com/repos/%s/commits/%s', $repo, rawurlencode($branch)),
-    ['Accept: application/vnd.github.sha']
+    ['Accept: application/vnd.github.sha', 'Cache-Control: no-cache']
 );
 if ($status !== 200 || !is_string($sha) || !preg_match('/^[0-9a-f]{40}$/', trim($sha))) {
     fail(sprintf('failed to get latest commit (HTTP %d %s)', $status, $err));
 }
 $sha = trim($sha);
-$current = is_readable($shaFile) ? trim((string)file_get_contents($shaFile)) : '';
+
 
 out('branch : ' . $branch);
 out('latest : ' . $sha);
@@ -111,6 +119,20 @@ out('current: ' . ($current !== '' ? $current : '(none)'));
 if ($sha === $current && !$force) {
     out('up to date. nothing to do.');
     exit(0);
+}
+
+// ブランチ参照の一時的な遅れで、本番を旧版に戻さない。
+if ($current !== '' && $current !== $sha && !$force) {
+    if (!preg_match('/^[0-9a-f]{40}$/D', $current)) fail('invalid deployment state');
+    [$compareStatus, $body] = http_get(
+        sprintf('https://api.github.com/repos/%s/compare/%s...%s?per_page=1', $repo, $current, $sha),
+        ['Accept: application/vnd.github+json']
+    );
+    $comparison = json_decode((string)$body, true);
+    if ($compareStatus !== 200 || ($comparison['status'] ?? '') !== 'ahead'
+        || ($comparison['merge_base_commit']['sha'] ?? '') !== $current) {
+        fail('cannot confirm forward update, keeping current deployment (HTTP ' . $compareStatus . ')', 409);
+    }
 }
 
 // 2. zip をダウンロード
@@ -207,7 +229,9 @@ $zip->close();
 @unlink($tmpZip);
 
 if (count($errors) === 0) {
-    file_put_contents($shaFile, $sha . "\n");
+    if (!rewind($state) || fwrite($state, $sha . "\n") !== 41 || !ftruncate($state, 41) || !fflush($state)) {
+        fail('cannot record deployed commit');
+    }
 }
 require_once __DIR__ . '/lib/audit.php';
 audit_log('deploy', ['sha' => substr($sha, 0, 7), 'updated' => $written, 'errors' => count($errors)]);
