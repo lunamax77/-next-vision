@@ -1,4 +1,4 @@
-# SNS 露出強化・2週間パイロット（2026-12-22 〜 2027-01-04）
+# SNS 露出強化・2週間パイロット（2026-12-28 〜 2027-01-10）
 
 > 社内ドラフト。**投稿は対外行為のため、1本ずつ（または本書まとめて）代表の承認後に実行**します。
 > 画像: `docs/marketing/sns-pilot-assets/`（生成ツール `tools/sns_post.py`、仕様 `spec.json`）。
@@ -10,24 +10,25 @@
 - 投稿画像をツールで量産できる体裁にし、週3〜4本を無理なく続けられるか確かめる
 - UTM 付きリンクで HP 流入を GA4 で分けて数える（GA4 の測定ID設定が前提）
 
-## 2. 投稿スケジュール（Instagram フィード8本 ＋ ストーリー3本）
+## 2. 投稿スケジュール（2026-12-27 改定・代表が投稿）
 
-| 日 | 種別 | 画像 | テーマ | 狙い |
-| --- | --- | --- | --- | --- |
-| 12/22(月) | フィード | pilot-01-gacha.png | 新商品: ビッグガチャ | 新着で露出 |
-| 12/23(火) | ストーリー | story-gacha.png | ビッグガチャ（リンク付き） | クリック測定 |
-| 12/24(水) | フィード | pilot-02-snowdome.png | 冬限定: スノードーム | 季節性 |
-| 12/25(木) | ストーリー | story-snowdome.png | スノードーム | — |
-| 12/26(金) | フィード | pilot-06-campaign.png | 年内発注キャンペーン（残り5日） | 締切訴求 |
-| 12/27(土) | フィード | pilot-03-klp.png | こども免許証 運転体験 | 主力の再掲 |
-| 12/29(月) | ストーリー | story-campaign.png | キャンペーン最終 | 締切訴求 |
-| 12/30(火) | フィード | pilot-05-frog.png | カエル型モグラ叩き | 新商品 |
-| 1/2(金) | フィード | pilot-04-punilab.png | ぷにラボ（新年・冬休みの待ち時間対策） | 使い方提案 |
-| 1/3(土) | フィード | pilot-08-air.png | 単体レンタルOK | 疑問解消 |
-| 1/4(日) | フィード | pilot-07-charm.png | めじるしチャーム | ワークショップ |
+代表承認: 2026-12-27「HP公開とSNS投稿OK」。AI側に Instagram / TikTok へ投稿できる接続が無いため、投稿操作は代表が行う。当初予定（12/22開始）は過ぎたため組み直した。
 
+| 日 | 種別 | 画像 | テーマ |
+| --- | --- | --- | --- |
+| 12/28(月) | フィード | pilot-06-campaign.png | 年内発注キャンペーン |
+| 12/29(火) | フィード＋ストーリー | pilot-01-gacha.png / story-gacha.png | ビッグガチャ |
+| 12/30(水) | フィード | pilot-05-frog.png | カエル型モグラ叩き |
+| 12/31(木) | ストーリー | story-campaign.png | キャンペーン最終日 |
+| 1/4(月) | フィード | pilot-04-punilab.png | ぷにラボ |
+| 1/6(水) | フィード | pilot-03-klp.png | こども免許証 運転体験 |
+| 1/8(金) | フィード | pilot-08-air.png | 単体レンタルOK |
+| 1/10(日) | フィード | pilot-07-charm.png | めじるしチャーム |
+| 保留 | フィード＋ストーリー | pilot-02-snowdome.png / story-snowdome.png | スノードーム（クリスマスの絵柄のため時期が過ぎた。仕様も代表確認待ち） |
+
+- **キャンペーン価格入りの画像（01・02・05・06 とストーリー3枚）は 12/31 まで。** 1/1 以降は使わない。
 - 投稿時刻: 平日 12:00 または 18:00（販促担当者が見る時間帯）。
-- TikTok は 12/24 以降、ぷにラボの既存動画（`site/video/punilab-promo.mp4`）に字幕を付けて1本だけ試す（別途承認）。
+- TikTok は、ぷにラボの既存動画（`site/video/punilab-promo.mp4`）に字幕を付けて1本だけ試す（別途承認）。
 
 ## 3. キャプション（コピペ用）
 
@@ -37,6 +38,7 @@
 【NEW】直径10cmの大きなカプセルが出てくる、ビッグガチャ🎰
 ハンドルを回すワクワク感を親子で。商業施設・店舗の集客イベントに、1台から出張レンタルします。
 本体 W76.5×D76.5×H164.5cm／景品はご予算に合わせてご提案。
+※画像はAIで作成した体験イメージです。
 機材費 ¥70,000／日（税別・送料別）→ 12/31までのご発注で ¥60,000／日。
 ▶ 詳細・お見積りはプロフィールのリンクから
 #ビッグガチャ #ガチャガチャ #キッズイベント #集客イベント #商業施設 #販促 #イベントレンタル #ファミリー集客 #大阪イベント #全国対応
@@ -67,8 +69,9 @@
 
 ### 05 カエル型モグラ叩き
 【NEW】カエルがぴょこぴょこ、得点表示つきのモグラ叩き🐸
-卓上サイズ（W60×D50×H102cm）で省スペース。短時間で回せるから行列になりにくい、ゲーム型の集客コンテンツです。
+本体 W60×D50×H102cm の省スペース。親子や友達同士で楽しめる、ゲーム型の集客コンテンツです。
 機材費 ¥90,000／日（税別・送料別）→ 12/31までのご発注で ¥80,000／日。
+※画像はイメージです。
 ▶ プロフィールのリンクから
 #モグラ叩き #ゲーム遊具 #キッズイベント #集客イベント #商業施設 #回遊 #販促イベント #イベントレンタル #大阪イベント
 
@@ -109,9 +112,8 @@
 | TikTok プロフィール | https://nextvision.fun/?utm_source=tiktok&utm_medium=social&utm_campaign=profile |
 | ストーリー: ビッグガチャ | https://nextvision.fun/air.html?utm_source=instagram&utm_medium=story&utm_campaign=pilot2612&utm_content=gacha |
 | ストーリー: スノードーム | https://nextvision.fun/snowdome.html?utm_source=instagram&utm_medium=story&utm_campaign=pilot2612&utm_content=snowdome |
-| ストーリー: キャンペーン | https://nextvision.fun/#price?utm_source=instagram&utm_medium=story&utm_campaign=pilot2612&utm_content=campaign |
+| ストーリー: キャンペーン | https://nextvision.fun/?utm_source=instagram&utm_medium=story&utm_campaign=pilot2612&utm_content=campaign#price |
 
-※ `#price` 付きの URL は `https://nextvision.fun/?utm_source=instagram&utm_medium=story&utm_campaign=pilot2612&utm_content=campaign#price` の順（パラメータの後ろに #）にしてください。
 
 ## 5. プロフィール文（更新案・代表が貼り付け）
 
@@ -123,7 +125,7 @@ Instagram（150字以内）:
 
 リンク: §4 の Instagram プロフィール URL
 
-## 6. 計測と判断（1/5 に集計）
+## 6. 計測と判断（1/11 に集計）
 
 | 見るもの | どこで | 合格ライン |
 | --- | --- | --- |
