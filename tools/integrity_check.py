@@ -15,7 +15,8 @@ v1 からの改善点
 終了コード
   0 = 問題なし（デプロイ未反映のみの場合も 0。警告を表示）
   1 = 改ざんの疑い（正本と違う内容が配信されている）
-  2 = 監視不能（サイトに接続できない。改ざんとは限らない）
+  2 = 監視不能（サイトに接続できない、またはサーバーのボット対策の確認画面に阻まれて照合できない。
+      改ざんとは限らないが「問題なし」とも言えないので、緑にはしない）
 
 使い方
   python3 tools/cache_bust.py site dist
@@ -54,6 +55,14 @@ SUSPICIOUS = re.compile(
 
 RETRY_WAITS = (5, 15)            # 1 回の取得の中での再試行（秒）
 DEFAULT_CONFIRM_WAITS = (60, 120)  # 異常が出たファイルを再確認するまでの待ち時間（秒）
+
+CHALLENGE_EXTRA_WAIT = 180       # 確認画面が残っているときに追加で待つ時間（秒）
+CHALLENGE_STREAK = 5             # 確認画面がこの件数続いたら、その回の残りは取りに行かない
+
+# サーバーのボット対策の確認画面（One moment, please...）。タイトルだけでは偽装できるため、
+# スクリプトの中身と nonce を除いた HTML 全体のハッシュで判定する（2026-12-26 の実物 20 件で同一）。
+# サーバー側で画面が変わると一致しなくなり、従来どおり「改ざんの疑い」になる（安全側）
+CHALLENGE_SHELLS = {'861a33da949cbca331ab258dcdd17d37d88fe0202ed6a195a87d8f3133242893'}
 
 CTX = ssl.create_default_context()
 
@@ -100,6 +109,21 @@ def fetch(url, ua=UA_NORMAL, referer=None, retries=True, follow=True):
     return None, b'', url, err
 
 
+def is_challenge(body):
+    """サーバーのボット対策の確認画面か。骨格が既知の画面と完全に一致する場合だけ True。"""
+    if not body or len(body) > 20000 or b'One moment, please...' not in body:
+        return False
+    text = body.decode('utf-8', 'replace')
+    scripts = re.findall(r'<script[^>]*>(.*?)</script>', text, re.S)
+    if len(scripts) != 2 or 'window.location.reload()' not in scripts[0]:
+        return False
+    if any(re.search(r'https?:|//[\w-]+\.', c) for c in scripts):  # 外部の URL を含むものは認めない
+        return False
+    shell = re.sub(r'(<script[^>]*>).*?(</script>)', r'\1\2', text, flags=re.S)
+    shell = re.sub(r'nonce="[^"]*"', 'nonce=""', shell)
+    return sha(shell.encode('utf-8')) in CHALLENGE_SHELLS
+
+
 def list_targets(dist):
     out = []
     for root, _dirs, files in os.walk(dist):
@@ -112,7 +136,7 @@ def list_targets(dist):
 
 def check_file(rel, dist, base, prev):
     """1 ファイルを照合。戻り値: (種別, 説明, 公開中の内容)
-    種別: ok / unreachable / stale（1つ前の版と一致）/ tampered"""
+    種別: ok / unreachable / challenged（確認画面で照合できない）/ stale（1つ前の版と一致）/ tampered"""
     url = f'{base}/{rel}'
     local = open(os.path.join(dist, rel), 'rb').read()
     status, live, final, err = fetch(url)
@@ -120,6 +144,8 @@ def check_file(rel, dist, base, prev):
         return 'unreachable', f'取得できません（{err}）', None
     if not final.startswith(base):
         return 'tampered', f'別の場所へ転送されています -> {final}', live
+    if is_challenge(live):
+        return 'challenged', 'サーバーのボット対策の確認画面が返され、照合できません', None
     if status != 200:
         if prev and not os.path.isfile(os.path.join(prev, rel)) and status == 404:
             return 'stale', '新しく追加したファイルがまだ公開されていません（HTTP 404）', live
@@ -131,6 +157,18 @@ def check_file(rel, dist, base, prev):
         if os.path.isfile(p) and sha(open(p, 'rb').read()) == sha(live):
             return 'stale', '1 つ前の版が配信されています（デプロイ未反映）', live
     return 'tampered', f'内容が正本と一致しません（サイズ 正本 {len(local)} / 公開中 {len(live)}）', live
+
+
+def check_many(rels, dist, base, prev):
+    """順に照合する。確認画面が続いたら、サーバーに負担をかけないよう残りは「照合できず」とする。"""
+    out, streak = {}, 0
+    for rel in rels:
+        if streak >= CHALLENGE_STREAK:
+            out[rel] = ('challenged', 'サーバーのボット対策の確認画面が続いたため、取得を見送りました', None)
+            continue
+        out[rel] = check_file(rel, dist, base, prev)
+        streak = streak + 1 if out[rel][0] == 'challenged' else 0
+    return out
 
 
 def describe_diff(rel, dist, live):
@@ -177,6 +215,8 @@ def extra_checks(dist, base, html_files):
     status, body, final, err = fetch(probe, follow=False)
     if status is None:
         notes.append(f'存在しない URL の確認ができませんでした（{err}）')
+    elif is_challenge(body):
+        notes.append('存在しない URL の確認は、ボット対策の確認画面が返されたためできませんでした')
     elif status in (301, 302, 303, 307, 308):
         bad.append('存在しない URL が別の場所へ転送されます（不正な転送設定の疑い）')
     elif status == 200:
@@ -193,6 +233,9 @@ def extra_checks(dist, base, html_files):
                 # サーバー側の防御（WAF）が偽 Googlebot を止めることがあるため、異常にはしない
                 notes.append(f'{rel}: {label} としての確認はスキップ（{err or "HTTP " + str(status)}）')
                 break
+            if final.startswith(base) and is_challenge(live):
+                notes.append(f'{rel}: {label} としての確認は、ボット対策の確認画面が返されたためできませんでした')
+                continue
             if not final.startswith(base):
                 bad.append(f'{rel}: {label} でアクセスすると別の場所へ転送されます -> {final}')
             elif status == 200 and sha(live) != sha(local):
@@ -244,35 +287,40 @@ def main():
     waits = [int(x) for x in a.confirm_waits.split(',') if x.strip()]
 
     targets = list_targets(dist)
-    results = {rel: check_file(rel, dist, base, prev) for rel in targets}
+    results = check_many(targets, dist, base, prev)
 
     # 異常が出たファイルだけ、時間を空けて再確認する。途中で一致すれば一時的な不調として扱う
     recovered = []
+    if waits and any(v[0] == 'challenged' for v in results.values()):
+        waits.append(CHALLENGE_EXTRA_WAIT)
     for w in waits:
         pending = [r for r, v in results.items() if v[0] != 'ok']
         if not pending:
             break
         print(f'再確認: {len(pending)} 件に異常。{w} 秒待って取り直します')
         time.sleep(w)
+        rechecked = check_many(pending, dist, base, prev)
         for rel in pending:
             before = results[rel][0]
-            results[rel] = check_file(rel, dist, base, prev)
+            if rechecked[rel][0] == 'challenged' and before in ('tampered', 'stale'):
+                continue  # 一度見つかった不一致を、確認画面で打ち消さない
+            results[rel] = rechecked[rel]
             if results[rel][0] == 'ok':
                 recovered.append((rel, before))
 
-    by = {'ok': [], 'unreachable': [], 'stale': [], 'tampered': []}
+    by = {'ok': [], 'unreachable': [], 'challenged': [], 'stale': [], 'tampered': []}
     for rel, (kind, msg, _live) in results.items():
         by[kind].append(rel)
 
     extra_bad, notes = [], []
-    if len(by['unreachable']) < len(targets):  # サイト全体が落ちているときは追加確認を省く
+    if len(by['unreachable']) + len(by['challenged']) < len(targets):  # 全体を取得できないときは追加確認を省く
         html = [r for r in targets if r.endswith('.html') and results[r][0] == 'ok']
         extra_bad, notes = extra_checks(dist, base, html)
 
     # ---- 報告 ----
     print(f'一致: {len(by["ok"])}/{len(targets)} ファイル')
     for rel, before in recovered:
-        label = {'unreachable': '取得失敗', 'stale': '旧版', 'tampered': '不一致'}[before]
+        label = {'unreachable': '取得失敗', 'challenged': '確認画面', 'stale': '旧版', 'tampered': '不一致'}[before]
         print(f'INFO {rel}: 1 回目は{label}でしたが、再確認で一致しました（一時的な不調）')
     for n in notes[:10]:
         print(f'INFO {n}')
@@ -280,6 +328,8 @@ def main():
         print(f'WARN {rel}: {results[rel][1]}')
     for rel in by['unreachable']:
         print(f'DOWN {rel}: {results[rel][1]}')
+    if by['challenged']:
+        print(f'SKIP {len(by["challenged"])} 件: サーバーのボット対策の確認画面に阻まれ、照合できませんでした')
     for rel in by['tampered']:
         print(f'NG   {rel}: {results[rel][1]}')
         for line in describe_diff(rel, dist, results[rel][2]):
@@ -319,6 +369,14 @@ def main():
         title = 'サイトに接続できません（改ざんとは限りません）'
         detail = (f'{len(by["unreachable"])}/{len(targets)} ファイルが、再試行しても取得できませんでした。\n'
                   + '\n'.join(f'{r}: {results[r][1]}' for r in by['unreachable'][:5]))
+        gh_annotate('error', title, detail)
+    elif by['challenged']:
+        # integrity.yml（デフォルトブランチ側も含む）は unreachable を「改ざんではない失敗」として扱う
+        verdict, code = 'unreachable', 2
+        title = '確認できず: サーバーのボット対策の確認画面に阻まれました（改ざんとは限りません）'
+        detail = (f'{len(by["challenged"])}/{len(targets)} ファイルを照合できませんでした。'
+                  f'照合できた {len(by["ok"])} ファイルは正本と一致しています。\n'
+                  '時間を空けて再実行しても続く場合は、サーバー会社に確認してください。')
         gh_annotate('error', title, detail)
     elif by['stale']:
         verdict, code = 'stale', 0

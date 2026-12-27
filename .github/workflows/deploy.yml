@@ -65,7 +65,7 @@ jobs:
     name: Verify live site matches repository
     needs: deploy
     runs-on: ubuntu-latest
-    timeout-minutes: 10
+    timeout-minutes: 15
     steps:
       - uses: actions/checkout@v4
       - name: Wait for server cache
