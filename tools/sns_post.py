@@ -13,6 +13,9 @@ spec.json は投稿の配列。各要素のフィールド:
   price_was  旧価格（取り消し線）        price_now  新価格（コーラル・大きく）
   badge      斜めのコーラル帯（例 "NEW" / "年内発注キャンペーン"）
   footer     フッター文言（既定 "nextvision.fun ｜ 大阪発・全国対応"）
+  photo_note 写真の左下に重ねる小さな注記（例 "※AIで作成したイメージです"）
+  photo_max  写真カードの高さの上限（既定 feed 560 / story 700）
+  format     "jpg" で JPEG 出力（Instagram の自動投稿は JPEG のみ対応）。既定 png
   cta        ストーリー下部のピル文言（既定 "プロフィールのリンクから相談"、feed では非表示）
 
 フォント: Zen Maru Gothic（HP と同じ丸ゴシック）。以下の順で探す:
@@ -410,7 +413,7 @@ def render(post, outdir, idx):
     gap_bot = 36 if story else 28      # text -> footer
     text_h = draw_text_block(base, 0, post, story, cw, margin, dry=True)
     avail = ftop - y - gap_top - gap_mid - gap_bot - text_h
-    photo_max = 700 if story else 560
+    photo_max = post.get("photo_max", 700 if story else 560)
     photo_min = 440 if story else 380
     photo_h = max(photo_min, min(photo_max, avail))
     extra = max(0, avail - photo_h)
@@ -427,6 +430,15 @@ def render(post, outdir, idx):
         ppath = os.path.join(SITE, post["photo"])
         inner = (pbox[0] + 10, pbox[1] + 10, pbox[2] - 10, pbox[3] - 10)
         paste_cover(base, ppath, inner, 28)
+        if post.get("photo_note"):
+            fn = font("bold", 22)
+            nh = line_h(fn) + 12
+            tag = Image.new("RGBA", base.size, (0, 0, 0, 0))
+            ImageDraw.Draw(tag).rounded_rectangle(
+                (inner[0] + 16, inner[3] - nh - 16, inner[0] + 16 + text_w(post["photo_note"], fn) + 28, inner[3] - 16),
+                12, fill=(255, 255, 255, 215))
+            base.alpha_composite(tag)
+            d.text((inner[0] + 30, inner[3] - nh - 10), post["photo_note"], font=fn, fill=INK)
     if post.get("badge"):
         rotated_badge(base, (pbox[2] - 150 - 6 * len(post["badge"]), pbox[1] + 8), post["badge"], font("black", 34 if story else 32))
 
@@ -455,8 +467,12 @@ def render(post, outdir, idx):
         pill(base, (int((W - tw) / 2) - 36, fbot + 40), txt, fc, fill=BLUE, color="#FFFFFF", padx=36, pady=18)
 
     name = post.get("name") or f"{kind}-{idx:02d}"
-    out = os.path.join(outdir, name + ".png")
-    base.convert("RGB").save(out, optimize=True)
+    if post.get("format") == "jpg":
+        out = os.path.join(outdir, name + ".jpg")
+        base.convert("RGB").save(out, quality=92)
+    else:
+        out = os.path.join(outdir, name + ".png")
+        base.convert("RGB").save(out, optimize=True)
     return out
 
 

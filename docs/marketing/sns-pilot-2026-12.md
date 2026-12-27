@@ -1,5 +1,7 @@
 # SNS 露出強化・2週間パイロット（2026-12-28 〜 2027-01-10）
 
+> **2026-12-27 更新: 投稿の日程と文面は `sns-product-posts.md`（商品紹介シリーズ）に置き換えた。** 以下はプロフィール文・リンク・計測の参照用。
+
 > 社内ドラフト。**投稿は対外行為のため、1本ずつ（または本書まとめて）代表の承認後に実行**します。
 > 画像: `docs/marketing/sns-pilot-assets/`（生成ツール `tools/sns_post.py`、仕様 `spec.json`）。
 > アカウント: Instagram @nv.kidslab ／ TikTok @nv.kidslab。
