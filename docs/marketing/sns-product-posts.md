@@ -1,15 +1,15 @@
-# SNS 商品紹介シリーズ（2026-12-28〜）
+# SNS 商品紹介シリーズ（2026-12-29〜）
 
 - 目的（2026-12-27 代表指示）: **商品紹介から HP へ誘導する**。手段は「子どもが楽しんでいる様子」のイメージと商品紹介。
 - 画像: `docs/marketing/sns-pilot-assets/v2/`（JPEG 1080×1350）。値段は画像に入れず「料金・サイズはHPで」と案内する。
 - 生成画像には画像内と投稿文の両方に AI 作成のイメージと明記する。04 だけは実写（顔モザイク済み）。
 - 旧計画 `sns-pilot-2026-12.md` の投稿日程と投稿文は、このシリーズに置き換える（プロフィール文・リンク・計測は引き続き使う）。
-- 状態: **2026-12-27 代表承認「6本とも投稿OK」（画像・投稿文・下の日程）。** 未投稿。自動投稿は Metricool の接続待ち。画像や文面を変える場合は再承認を取る。
+- 状態: **2026-12-27 代表承認「6本とも投稿OK」（画像・投稿文・下の日程）。** 未投稿。自動投稿は Metricool の接続待ち。画像や文面を変える場合は再承認を取る。 代表が 12/28 に確認するため、最初の投稿を 12/29 に変更（2026-12-27 代表指示）。**確認が済むまで投稿・予約しない。**
 
 | 日 | 画像 | 商品 |
 | --- | --- | --- |
-| 12/28(月) | 01-gacha.jpg | ビッグガチャ |
-| 12/30(水) | 02-airdome.jpg | エアリズム トランポリン |
+| 12/29(火) | 01-gacha.jpg | ビッグガチャ |
+| 12/31(木) | 02-airdome.jpg | エアリズム トランポリン |
 | 1/4(月) | 03-punilab.jpg | ぷにラボ |
 | 1/6(水) | 04-klp.jpg | キッズライセンスパーク |
 | 1/8(金) | 05-frog.jpg | カエル型モグラ叩き |
@@ -69,8 +69,8 @@
 
 | 日 | 画像 | 手動時のリンクスタンプ URL |
 | --- | --- | --- |
-| 12/28(月) | story-01-gacha.jpg | https://nextvision.fun/air.html?utm_source=instagram&utm_medium=story&utm_campaign=product2612&utm_content=gacha |
-| 12/30(水) | story-02-airdome.jpg | https://nextvision.fun/air.html?utm_source=instagram&utm_medium=story&utm_campaign=product2612&utm_content=airdome |
+| 12/29(火) | story-01-gacha.jpg | https://nextvision.fun/air.html?utm_source=instagram&utm_medium=story&utm_campaign=product2612&utm_content=gacha |
+| 12/31(木) | story-02-airdome.jpg | https://nextvision.fun/air.html?utm_source=instagram&utm_medium=story&utm_campaign=product2612&utm_content=airdome |
 | 1/4(月) | story-03-punilab.jpg | https://nextvision.fun/punilab.html?utm_source=instagram&utm_medium=story&utm_campaign=product2612&utm_content=punilab |
 | 1/6(水) | story-04-klp.jpg | https://nextvision.fun/klp.html?utm_source=instagram&utm_medium=story&utm_campaign=product2612&utm_content=klp |
 | 1/8(金) | story-05-frog.jpg | https://nextvision.fun/air.html?utm_source=instagram&utm_medium=story&utm_campaign=product2612&utm_content=frog |
