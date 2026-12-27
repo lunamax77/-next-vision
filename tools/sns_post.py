@@ -15,6 +15,7 @@ spec.json は投稿の配列。各要素のフィールド:
   footer     フッター文言（既定 "nextvision.fun ｜ 大阪発・全国対応"）
   photo_note 写真の左下に重ねる小さな注記（例 "※AIで作成したイメージです"）
   photo_max  写真カードの高さの上限（既定 feed 560 / story 700）
+  safe_top / safe_bottom  上下に空ける余白px。ストーリーは 250 / 270 で Instagram の表示に隠れない
   format     "jpg" で JPEG 出力（Instagram の自動投稿は JPEG のみ対応）。既定 png
   cta        ストーリー下部のピル文言（既定 "プロフィールのリンクから相談"、feed では非表示）
 
@@ -397,14 +398,14 @@ def render(post, outdir, idx):
     d = ImageDraw.Draw(base)
 
     # ---- header
-    y = draw_header(base, 120 if story else 56)
+    y = draw_header(base, post.get("safe_top", 120 if story else 56))
 
     # ---- footer geometry (needed to size the photo)
     footer = post.get("footer", DEFAULT_FOOTER)
     cta = post.get("cta", DEFAULT_CTA) if story else None
     fh = 112
     cta_h = (88 + 40) if cta else 0
-    fbot = H - (80 if story else 64) - cta_h
+    fbot = H - post.get("safe_bottom", 80 if story else 64) - cta_h
     ftop = fbot - fh
 
     # ---- text block: measure first, then size the photo to what is left

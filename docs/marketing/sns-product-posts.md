@@ -60,6 +60,22 @@
 ※画像はAIで作成したイメージです
 #めじるしチャーム #レジン #ワークショップ #キッズワークショップ #集客イベント #店頭イベント
 
+## ストーリー（2026-12-27 代表指示で追加。画像は代表の「ストーリーOK」待ち）
+
+- 画像: `v2/story-*.jpg`（1080×1920）。フィードと同じ日に載せる。文字は画像に入っているので投稿文は不要。
+- **自動投稿はリンクスタンプ無し。** スタンプ付きは Metricool でもスマホ通知からの手動投稿になる。画像の案内は「プロフィールのリンクからHPへ」。
+- 手動で載せる場合は、下の URL をリンクスタンプに貼る（文言「詳しく見る」）。
+- ストーリーは24時間で消えるため、残したいものはハイライト「商品紹介」に入れる（手動）。
+
+| 日 | 画像 | 手動時のリンクスタンプ URL |
+| --- | --- | --- |
+| 12/28(月) | story-01-gacha.jpg | https://nextvision.fun/air.html?utm_source=instagram&utm_medium=story&utm_campaign=product2612&utm_content=gacha |
+| 12/30(水) | story-02-airdome.jpg | https://nextvision.fun/air.html?utm_source=instagram&utm_medium=story&utm_campaign=product2612&utm_content=airdome |
+| 1/4(月) | story-03-punilab.jpg | https://nextvision.fun/punilab.html?utm_source=instagram&utm_medium=story&utm_campaign=product2612&utm_content=punilab |
+| 1/6(水) | story-04-klp.jpg | https://nextvision.fun/klp.html?utm_source=instagram&utm_medium=story&utm_campaign=product2612&utm_content=klp |
+| 1/8(金) | story-05-frog.jpg | https://nextvision.fun/air.html?utm_source=instagram&utm_medium=story&utm_campaign=product2612&utm_content=frog |
+| 1/10(日) | story-06-charm.jpg | https://nextvision.fun/charm.html?utm_source=instagram&utm_medium=story&utm_campaign=product2612&utm_content=charm |
+
 ## 自動投稿の方法（2026-12-27 調査）
 
 - 第一候補 Metricool: 無料枠は1ブランド・月20投稿。Claude 連携は無料枠でも使える。Instagram はプロアカウントなら自動投稿可、TikTok は写真投稿（JPEG）も可。リンク付きストーリーは手動。

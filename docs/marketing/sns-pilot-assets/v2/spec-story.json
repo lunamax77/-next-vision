@@ -1,0 +1,93 @@
+{
+ "posts": [
+  {
+   "name": "story-01-gacha",
+   "kind": "story",
+   "photo": "images/game-gacha.jpg",
+   "kicker": "ゲーム遊具",
+   "title": "回すたび、わくわく。",
+   "sub": "ビッグガチャ／直径10cmの大きなカプセル",
+   "photo_max": 720,
+   "format": "jpg",
+   "footer": "nextvision.fun ｜ 料金・サイズはHPで",
+   "photo_note": "※AIで作成したイメージです",
+   "safe_top": 250,
+   "safe_bottom": 270,
+   "cta": "プロフィールのリンクからHPへ"
+  },
+  {
+   "name": "story-02-airdome",
+   "kind": "story",
+   "photo": "../docs/marketing/sns-pilot-assets/photos/gen-air-dome.jpg",
+   "kicker": "エア遊具",
+   "title": "風船と、大はしゃぎ！",
+   "sub": "エアリズム トランポリン／透明ドームのエア遊具",
+   "photo_max": 720,
+   "format": "jpg",
+   "footer": "nextvision.fun ｜ 料金・サイズはHPで",
+   "photo_note": "※AIで作成したイメージです",
+   "safe_top": 250,
+   "safe_bottom": 270,
+   "cta": "プロフィールのリンクからHPへ"
+  },
+  {
+   "name": "story-03-punilab",
+   "kind": "story",
+   "photo": "../docs/marketing/sns-pilot-assets/photos/gen-punilab.jpg",
+   "kicker": "工作ワークショップ",
+   "title": "ぷにぷに、できたよ！",
+   "sub": "ぷにラボ／スクイーズ工作 約20分・4歳〜",
+   "photo_max": 720,
+   "format": "jpg",
+   "footer": "nextvision.fun ｜ 料金・サイズはHPで",
+   "photo_note": "※AIで作成したイメージです",
+   "safe_top": 250,
+   "safe_bottom": 270,
+   "cta": "プロフィールのリンクからHPへ"
+  },
+  {
+   "name": "story-04-klp",
+   "kind": "story",
+   "photo": "images/klp-photo-hero.jpg",
+   "kicker": "運転体験",
+   "title": "はじめての免許証！",
+   "sub": "キッズライセンスパーク／約8〜12分・3〜8歳",
+   "photo_max": 720,
+   "format": "jpg",
+   "footer": "nextvision.fun ｜ 料金・サイズはHPで",
+   "safe_top": 250,
+   "safe_bottom": 270,
+   "cta": "プロフィールのリンクからHPへ"
+  },
+  {
+   "name": "story-05-frog",
+   "kind": "story",
+   "photo": "images/game-frog.jpg",
+   "kicker": "ゲーム遊具",
+   "title": "カエルを、ポン！",
+   "sub": "カエル型モグラ叩き／得点表示つき",
+   "photo_max": 720,
+   "format": "jpg",
+   "footer": "nextvision.fun ｜ 料金・サイズはHPで",
+   "photo_note": "※AIで作成したイメージです",
+   "safe_top": 250,
+   "safe_bottom": 270,
+   "cta": "プロフィールのリンクからHPへ"
+  },
+  {
+   "name": "story-06-charm",
+   "kind": "story",
+   "photo": "../docs/marketing/sns-pilot-assets/photos/gen-charm.jpg",
+   "kicker": "工作ワークショップ",
+   "title": "世界にひとつ、できた！",
+   "sub": "めじるしチャーム／約15〜20分・小学生〜",
+   "photo_max": 720,
+   "format": "jpg",
+   "footer": "nextvision.fun ｜ 料金・サイズはHPで",
+   "photo_note": "※AIで作成したイメージです",
+   "safe_top": 250,
+   "safe_bottom": 270,
+   "cta": "プロフィールのリンクからHPへ"
+  }
+ ]
+}
