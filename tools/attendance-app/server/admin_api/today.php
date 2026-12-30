@@ -79,6 +79,7 @@ foreach ($accounts as $acc) {
             $lng = $last['lng'] !== null ? (float)$last['lng'] : null;
             $entry[$type] = [
                 'time' => $last['recorded_at'],
+                'times' => array_column($list, 'recorded_at'),
                 'transport_method' => $last['transport_method'],
                 'route' => $last['route'],
                 'amount' => $last['amount'] !== null ? (int)$last['amount'] : null,
