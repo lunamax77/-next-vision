@@ -30,8 +30,20 @@ function enroll_deadline(): string
 
 function enroll_choices(PDO $db): array
 {
-    return $db->query("SELECT DISTINCT area, group_name FROM staff_accounts
+    $used = $db->query("SELECT DISTINCT area, group_name FROM staff_accounts
         WHERE is_active=1 AND area<>'' AND group_name<>'' ORDER BY area, group_name")->fetchAll(PDO::FETCH_ASSOC);
+    $options = staff_options($db);
+    $choices = [];
+    foreach ($options['area'] as $area) {
+        foreach ($options['group'] as $group) {
+            $choices[] = ['area'=>$area, 'group_name'=>$group];
+        }
+    }
+    // 一覧に無くても、在籍者が使っている組み合わせは引き続き選べる。
+    foreach ($used as $pair) {
+        if (!in_array($pair, $choices, true)) $choices[] = $pair;
+    }
+    return $choices;
 }
 
 function enroll_phone(string $value): string

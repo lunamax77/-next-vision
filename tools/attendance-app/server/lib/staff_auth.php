@@ -25,3 +25,17 @@ function generate_temp_password(): string
     }
     return $out;
 }
+
+/** 登録画面で選べるエリアとグループ。DB更新前(テーブルなし)は空。 */
+function staff_options(PDO $pdo): array
+{
+    $out = ['area' => [], 'group' => []];
+    try {
+        foreach ($pdo->query('SELECT kind, name FROM staff_options ORDER BY kind, sort_order, name') as $row) {
+            if (isset($out[$row['kind']])) $out[$row['kind']][] = $row['name'];
+        }
+    } catch (PDOException $e) {
+        if ((int)($e->errorInfo[1] ?? 0) !== 1146) throw $e;
+    }
+    return $out;
+}

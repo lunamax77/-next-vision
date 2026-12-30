@@ -7,7 +7,7 @@ CREATE TABLE IF NOT EXISTS staff_accounts (
   password_hash VARCHAR(255) NOT NULL,
   display_name VARCHAR(100) NOT NULL,
   group_name VARCHAR(100) NULL,           -- 所属グループ(任意)
-  area VARCHAR(100) NULL,                 -- エリア(九州・本社 等。メール通知の振り分けに使用)
+  area VARCHAR(100) NULL,                 -- エリア(九州・関西（本社） 等。メール通知の振り分けに使用)
   phone_number VARCHAR(20) NULL,          -- 電話番号
   nearest_station VARCHAR(100) NULL,      -- 最寄駅(自由記述)
   nearest_station_lat DECIMAL(10,6) NULL, -- 最寄駅の座標(自動取得・取得失敗時はNULL)
@@ -128,3 +128,23 @@ CREATE TABLE IF NOT EXISTS staff_sessions (
   KEY idx_session_staff (account_id),
   CONSTRAINT fk_session_staff FOREIGN KEY (account_id) REFERENCES staff_accounts(id) ON DELETE CASCADE
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;
+
+-- 在籍者がいないエリア・グループも登録画面で選べるようにする一覧
+CREATE TABLE IF NOT EXISTS staff_options (
+  kind VARCHAR(10) NOT NULL,
+  name VARCHAR(100) NOT NULL,
+  sort_order INT NOT NULL DEFAULT 0,
+  PRIMARY KEY (kind, name)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;
+
+INSERT IGNORE INTO staff_options (kind, name, sort_order) VALUES
+  ('area', '関西（本社）', 1),
+  ('area', '北陸', 2),
+  ('area', '東海', 3),
+  ('area', '沖縄', 4),
+  ('group', 'ドコモRS・SV', 1),
+  ('group', 'ドコモ特販', 2),
+  ('group', 'ドコモ北陸イベント', 3),
+  ('group', 'SB週末', 4),
+  ('group', 'SB5勤務', 5),
+  ('group', '正社員', 6);

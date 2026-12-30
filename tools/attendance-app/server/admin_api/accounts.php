@@ -38,7 +38,7 @@ if ($method === 'GET') {
             EXISTS (SELECT 1 FROM staff_enrollments e WHERE e.account_id=staff_accounts.id AND e.status=\'approved\') AS setup_pending
          FROM staff_accounts ORDER BY created_at DESC'
     );
-    respond(200, ['ok' => true, 'accounts' => $stmt->fetchAll()]);
+    respond(200, ['ok' => true, 'accounts' => $stmt->fetchAll(), 'options' => staff_options($pdo)]);
 }
 
 if ($method === 'POST') {

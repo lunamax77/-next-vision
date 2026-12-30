@@ -141,7 +141,7 @@ function restrictToPhoneChars(input) {
 }
 
 restrictToPhoneChars(document.getElementById("newPhone"));
-const notifyRules = [];
+let options = { area: [], group: [] };
 restrictToPhoneChars(document.getElementById("editPhone"));
 
 function formatDate(iso) {
@@ -190,13 +190,13 @@ function renderGroupChips(containerId, inputId, groups) {
 }
 
 function updateGroupChips(accounts) {
-  const groups = [...new Set(accounts.map((a) => a.group_name).filter((g) => g))].sort();
+  const groups = [...new Set([...options.group, ...accounts.map((a) => a.group_name).filter((g) => g).sort()])];
   renderGroupChips("newGroupChips", "newGroup", groups);
   renderGroupChips("editGroupChips", "editGroup", groups);
   const areas = [...new Set([
-    ...accounts.map((a) => a.area).filter((g) => g),
-    ...notifyRules.map((r) => r.area),
-  ])].sort();
+    ...options.area,
+    ...accounts.map((a) => a.area).filter((g) => g).sort(),
+  ])];
   renderGroupChips("newAreaChips", "newArea", areas);
   renderGroupChips("editAreaChips", "editArea", areas);
 }
@@ -237,6 +237,7 @@ async function load() {
     const data = await res.json();
     if (!data.ok) throw new Error(data.error || "unknown error");
 
+    options = data.options || options;
     updateGroupChips(data.accounts);
 
     if (data.accounts.length === 0) {
