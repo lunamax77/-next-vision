@@ -3,6 +3,38 @@
   const states = {pending:"承認待ち", returned:"再申請待ち", approved:"初回設定待ち", invited:"招待中"};
   const jst = time => new Date(time.replace(" ","T")+"Z").toLocaleString("ja-JP",{timeZone:"Asia/Tokyo",month:"numeric",day:"numeric",hour:"2-digit",minute:"2-digit"});
   let busy = false;
+  const approvedText = [
+    "勤怠アプリの登録を承認しました。",
+    "最初と同じリンクをもう一度開いて、",
+    "パスワードを決めてください（7日以内）。",
+    "",
+    "IDとパスワードは必ず控えてください。"
+  ].join("\n");
+  // 再発行時は申請の進み具合に合わせて、本人が次にすることを書く。
+  function lineText(link, status) {
+    const link7 = ["", "▼あなた専用のリンク（7日以内）", link, ""];
+    if (status === "approved") return ["勤怠アプリのリンクを新しくしました。", "下のリンクを開いて、パスワードを決めてください。",
+      ...link7, "IDとパスワードは必ず控えてください。"].join("\n");
+    if (status === "pending") return ["勤怠アプリのリンクを新しくしました。", "申請は受付済みです。承認の連絡をしたら、", "下のリンクを開いてください。",
+      ...link7, "前のリンクは使えません。"].join("\n");
+    return ["勤怠アプリの登録をお願いします。", "下のリンクから申請してください。", ...link7,
+      "エリアとグループが分からないときは、", "聞いてください。", "", "申請が終わったら教えてください。"].join("\n");
+  }
+  async function copyText(text, field) {
+    try {
+      await navigator.clipboard.writeText(text);
+      return true;
+    } catch (_) {
+      const t = field || document.body.appendChild(document.createElement("textarea"));
+      if (!field) t.value = text;
+      t.focus();
+      t.select();
+      let ok = false;
+      try { ok = document.execCommand("copy"); } catch (_) {}
+      if (!field) t.remove();
+      return ok;
+    }
+  }
   function add(parent, tag, value, css) {
     const n = document.createElement(tag);
     n.textContent = value || "";
@@ -49,6 +81,12 @@
       button("差し戻す","return");
       if (row.mail_status==="failed") button("通知を再送","resend");
     }
+    if (row.status === "approved") {
+      add(actions,"button","承認の連絡文をコピー","btn").onclick = async () => {
+        el("result").textContent = await copyText(approvedText)
+          ? "承認の連絡文をコピーしました。LINEで本人に送ってください。" : "コピーできませんでした。";
+      };
+    }
     button("リンク再発行","reissue");
     if (row.status !== "approved") button("取消","cancel","danger");
   }
@@ -61,7 +99,7 @@
     if (!data.requests.length) add(el("requests"),"p","現在、招待中・手続き中のスタッフはいません。","note");
     if (focus && /^#request-\d+$/.test(location.hash)) el(location.hash.slice(1))?.scrollIntoView();
   }
-  function hide() {el("issued").hidden = true; el("url").value = ""}
+  function hide() {el("issued").hidden = true; el("url").value = ""; el("lineText").value = ""}
   async function change(action,row) {
     if (busy) return;
     const input = {action};
@@ -84,14 +122,17 @@
         const d = await api(input);
         if (d.token) {
           const link = new URL("../join.html",location.href);
+          // LINEで押したとき、LINE内ではなくSafariやChromeで開かせる指定。
+          link.search = "?openExternalBrowser=1";
           link.hash = d.token;
           el("url").value = link.href;
+          el("lineText").value = lineText(link.href, row?.status);
           el("issued").hidden = false;
           el("linkLabel").textContent = "招待 #" + d.id + "　この画面を閉じる前にコピーしてください";
           el("issued").scrollIntoView({block:"center"});
         } else {
           if (action==="cancel" && el("linkLabel").textContent.startsWith("招待 #"+row.id+"　")) hide();
-          el("result").textContent = action==="approve" ? "承認しました。発行ID　"+d.login_id :
+          el("result").textContent = action==="approve" ? "承認しました。発行ID　"+d.login_id+"　下の「承認の連絡文をコピー」から本人に知らせてください。" :
             action==="return" ? "差し戻しました。本人の申請画面に修正内容が表示されます。" :
             action==="cancel" ? "取り消しました。" : d.sent ? "通知を再送しました。" : "通知の再送に失敗しました。";
         }
@@ -101,13 +142,12 @@
     finally {busy=false}
   }
   el("copy").onclick = async () => {
-    try {
-      await navigator.clipboard.writeText(el("url").value);
-      el("result").textContent="コピーしました。本人に個別に共有してください。";
-    } catch (_) {
-      el("url").select();
-      el("result").textContent="選択したリンクをコピーしてください。";
-    }
+    el("result").textContent = await copyText(el("url").value, el("url"))
+      ? "コピーしました。本人に個別に共有してください。" : "選択したリンクをコピーしてください。";
+  };
+  el("copyLine").onclick = async () => {
+    el("result").textContent = await copyText(el("lineText").value, el("lineText"))
+      ? "LINE用の文面をコピーしました。本人とのトークに貼り付けてください。" : "選択した文面をコピーしてください。";
   };
   el("hide").onclick = hide;
   el("invite").onclick = () => change("invite");

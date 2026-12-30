@@ -10,6 +10,7 @@
 .invite h2,h2{font-size:16px;margin:0 0 10px}
 #issued{padding-top:12px}#issued input{width:100%;font-family:monospace}
 #issued button{margin-top:8px}
+#issued textarea{height:auto;padding:10px 12px;line-height:1.6;resize:vertical}
 #requests{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,330px),1fr));gap:14px;align-items:start}
 article{scroll-margin-top:76px;overflow-wrap:anywhere}
 article:target{outline:2px solid var(--primary)}
@@ -34,7 +35,9 @@ dt{color:var(--text-sub)}dd{margin:0}
     <div id="issued" class="field" hidden>
       <label for="url" id="linkLabel">本人専用リンク</label>
       <input id="url" readonly>
-      <div class="actions"><button class="btn" id="copy">リンクをコピー</button><button id="hide" class="btn secondary">閉じる</button></div>
+      <label for="lineText" style="margin-top:14px">LINE用の文面</label>
+      <textarea id="lineText" readonly rows="11"></textarea>
+      <div class="actions"><button class="btn" id="copyLine">LINE用の文面をコピー</button><button class="btn secondary" id="copy">リンクだけコピー</button><button id="hide" class="btn secondary">閉じる</button></div>
     </div>
   </section>
   <div role="status" id="result"></div><div id="error" class="status is-error" role="alert"></div>
@@ -42,6 +45,6 @@ dt{color:var(--text-sub)}dd{margin:0}
   <div id="requests"></div>
 </main>
 <script src="shell.js?v=enroll1"></script>
-<script src="enrollments.js?v=1"></script>
+<script src="enrollments.js?v=2"></script>
 </body>
 </html>
