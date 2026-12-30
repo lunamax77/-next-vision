@@ -6,3 +6,10 @@ Require valid-user
 <Files ".ht*">
   Require all denied
 </Files>
+
+# 画面を直した後もブラウザが古いページを使い続けないよう、毎回サーバーに更新の有無を確認させる。
+<IfModule mod_headers.c>
+  <FilesMatch "\.(html|js|css)$">
+    Header set Cache-Control "no-cache"
+  </FilesMatch>
+</IfModule>

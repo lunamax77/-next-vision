@@ -4,7 +4,7 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>本日の状況 | 勤怠管理</title>
-<link rel="stylesheet" href="style.css">
+<link rel="stylesheet" href="style.css?v=3">
 <style>
 th .sub{display:block;font-size:11px}
 .punch{font-size:16px;font-weight:800;font-variant-numeric:tabular-nums}
@@ -66,7 +66,7 @@ th .sub{display:block;font-size:11px}
   </div>
 </main>
 
-<script src="shell.js?v=enroll1"></script>
+<script src="shell.js?v=3"></script>
 <script>
 const TYPES = [
   { key: "wakeup", label: "起床" },
@@ -205,7 +205,21 @@ document.getElementById("tbody").addEventListener("click", (e) => {
   render();
 });
 
+// 開いたままの画面や古いキャッシュを、サーバーの新しい版に自動で切り替える。
+// 同じ版では1回しか読み直さない(読み直しの繰り返し防止)。
+async function reloadIfUpdated() {
+  try {
+    const res = await fetch("./", { method: "HEAD", cache: "no-store" });
+    const latest = res.headers.get("Last-Modified");
+    if (!res.ok || !latest || Date.parse(latest) <= Date.parse(document.lastModified)) return;
+    if (sessionStorage.getItem("adminReloadedFor") === latest) return;
+    sessionStorage.setItem("adminReloadedFor", latest);
+    location.reload();
+  } catch (err) { /* 確認できない時は今の画面のまま使う */ }
+}
+
 async function load() {
+  reloadIfUpdated();
   const statusEl = document.getElementById("status");
   statusEl.textContent = "読み込み中...";
   statusEl.classList.remove("is-error");
